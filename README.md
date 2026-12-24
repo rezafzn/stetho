@@ -1,0 +1,85 @@
+# Acoustic Beamforming & Leak Detection — Model-Based Design (MBD) Suite
+
+A simulation-first codebase for designing, analyzing, and validating acoustic beamforming systems and **can leak detection** architectures. 
+
+This repository follows a **Model-Based Design (MBD)** workflow: before committing to physical microphone array fabrication, FPGA/edge-compute deployment, or enclosure prototyping, we simulate the underlying wave physics, array geometry trade-offs, and 3D environmental acoustics to verify system requirements early.
+
+---
+
+## Repository Structure
+
+```text
+.
+├── acoustic_beamforming_sim.html   # [Active] Interactive 2D/XZ Acoustic Beamforming Simulator
+├── README.md                       # Project documentation & MBD roadmap
+└── (planned) 3d_leak_sim/          # [Upcoming] 3D Can Leak Detection System simulation
+```
+
+---
+
+## Module 1: Interactive Acoustic Beamforming Simulator
+
+**File:** `acoustic_beamforming_sim.html`
+
+A self-contained, zero-dependency HTML5/Canvas workstation that models a **Sound "Camera"** (based on the review by *Chiariotti et al., 2019*). It allows you to explore how array geometry, acoustic frequency, calibration errors, and signal-processing algorithms affect noise source localization performance in real time.
+
+### Quick Start
+No build step or server is required. Simply open `acoustic_beamforming_sim.html` directly in any modern web browser (Chrome, Edge, Firefox, Safari).
+
+### Key Capabilities
+
+#### 1. 3D Spherical-Wave Physics Engine
+* **Cross-Spectral Matrix (CSM) Formulation:** Simulates near-field spherical wave propagation from one or two point sources to each microphone, including uncorrelated white sensor noise (configurable SNR).
+* **Beamforming & Deconvolution Algorithms:**
+  * **DAS:** Conventional frequency-domain Delay-and-Sum beamforming.
+  * **DAS + DR:** Delay-and-Sum with **Diagonal Removal** to suppress uncorrelated sensor self-noise.
+  * **CLEAN:** Iterative PSF deconvolution with adjustable loop gain and iteration count to remove sidelobes and reveal weaker secondary sources.
+
+#### 2. Sound Camera Viewport & Live Telemetry
+* **Dual Views:** Switch between the **XY Front Acoustic Map** (at focus distance $z$) and the **XZ Depth Slice** to inspect near-field depth-of-field elongation.
+* **Synchronized 1D Profiles:** Pixel-aligned horizontal ($X$) and vertical ($Y/Z$) cross-section plots in $\text{dB}$ with automatic $-3\text{ dB}$ beamwidth and Maximum Sidelobe Ratio (MSR) indicators.
+* **Interactive Manipulation:** Drag acoustic sources directly on the 2D map, or click anywhere to reposition the crosshair profile cuts.
+* **Optical Camera Analogy:** Built-in modal comparing sound camera parameters ($D, \lambda, z, \Delta x$) against an optical camera with live values.
+
+#### 3. Array Geometry & Co-Array Inspector
+* **Topologies:** Underbrink spiral, square grid, circular ring, linear array, and random sparse layouts.
+* **Design Controls:** Microphone count $M \in [8, 64]$, aperture diameter $D \in [0.10, 2.00]\text{ m}$, and optional Hanning radial shading.
+* **Interactive Caliper & Metrics:** Click any microphone to pin a reference and measure pairwise distances ($d_{\min}$, $d_{\max}$, mean nearest-neighbor spacing) relative to the spatial aliasing threshold $\lambda / 2$.
+* **Co-Array & Baseline Histogram:** Visualize the spatial difference co-array and baseline distance distribution against $\lambda / 2$.
+
+#### 4. Environment, Calibration & Presets
+* **Perturbations:** Test sensitivity to microphone position jitter ($\sigma_{\text{pos}}$), phase mismatch ($\sigma_\phi$), source depth defocusing ($\Delta z$), and reflective wall **ghost sources**.
+* **7 One-Click Presets:** `Can leak` (default: 40 kHz, D = 15 cm, z = 0.50 m, M = 32 spiral, DAS + DR), `Single PSF`, `Rayleigh`, `Aliasing`, `Calibration`, `Ghost`, and `CLEAN`.
+
+### Core Governing Equations
+The simulator continuously computes and validates key acoustic imaging limits:
+
+* **Acoustic Wavelength:**
+  $$\lambda = \frac{c}{f} \quad (c = 343.0\text{ m/s})$$
+* **Rayleigh Spatial Resolution Limit:**
+  $$\Delta x = 1.22 \frac{\lambda z}{D}$$
+* **Spatial Aliasing Limit:**
+  $$f_{\text{alias}} = \frac{c}{2 d_{\min}}$$
+
+---
+
+## Roadmap: 3D Can Leak Detection System (MBD)
+
+To extend this codebase into a full **Model-Based Design** environment for a **Can Leak Detection System**, the next development phase will introduce a dedicated 3D simulation module.
+
+### Planned Milestones
+1. **3D Scene & Can Geometry Modeling**
+   * Parametric 3D models of pressurized cans/containers (conveyor or test-rig positioning) with configurable pinhole leak locations and orientations.
+2. **Ultrasonic Leak Source Physics ($\sim 40\text{ kHz}$)**
+   * Modeling high-frequency ultrasonic hiss propagation, atmospheric attenuation ($\alpha$), and directional jet radiation patterns typical of pressurized leaks.
+   * Background industrial noise modeling (low-frequency machinery noise vs. ultrasonic band-pass filtering).
+3. **3D Volumetric Beamforming & Array Validation**
+   * Extending the 2D planar scan to 3D volumetric/surface mapping directly onto the can mesh.
+   * Evaluating candidate MEMS microphone array geometries (e.g., 16- to 64-channel ultrasonic spirals) for optimal spatial resolution, sidelobe suppression, and minimum detection distance.
+4. **Hardware-in-the-Loop (HIL) & Requirement Verification**
+   * Exporting validated array coordinates, steering vectors, and SNR/detection thresholds to guide downstream FPGA/edge-compute implementation and physical prototype testing.
+
+---
+
+## References
+* P. Chiariotti, M. Martarelli, and P. Castellini, *"Acoustic beamforming for noise source localization – Reviews, methodology and applications,"* Mechanical Systems and Signal Processing, vol. 120, pp. 422–448, 2019.
