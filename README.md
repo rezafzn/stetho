@@ -11,6 +11,8 @@ This repository follows a **Model-Based Design (MBD)** workflow: before committi
 ```text
 .
 ├── acoustic_beamforming_sim.html   # [Active] Interactive 2D/XZ Acoustic Beamforming Simulator
+├── simulation_3dsetup.FCStd        # FreeCAD assembly for the 3D can-leak line
+├── docs/                           # MBD planning documentation for the Stetho concept demo
 ├── README.md                       # Project documentation & MBD roadmap
 └── (planned) 3d_leak_sim/          # [Upcoming] 3D Can Leak Detection System simulation
 ```
@@ -62,6 +64,19 @@ The simulator continuously computes and validates key acoustic imaging limits:
   $$f_{\text{alias}} = \frac{c}{2 d_{\min}}$$
 
 ---
+
+## Planning Documentation
+
+MBD planning baseline for the Stetho 3D can-leak simulation and concept demo. These documents are the implementation blueprint; application code follows in later milestones.
+
+| Document | Contents |
+|---|---|
+| [docs/PRD.md](docs/PRD.md) | Product requirements, locked stack, goals, and acceptance summary |
+| [docs/SCENE_SPEC.md](docs/SCENE_SPEC.md) | CAD geometry, coordinate transforms, asset pipeline, conveyor and pneumatic kinematics |
+| [docs/ACOUSTIC_MODEL.md](docs/ACOUSTIC_MODEL.md) | 40 kHz leak physics, SonicCam-64 array model, CSM beamforming, and background noise |
+| [docs/CONTROL_ARCHITECTURE.md](docs/CONTROL_ARCHITECTURE.md) | Inspection window, thresholding, belt-speed delay compensation, reject timing, and latency budget |
+| [docs/UI_AND_APP_SPEC.md](docs/UI_AND_APP_SPEC.md) | `pywebview` two-tab shell, Stetho detection UI, and FastAPI/WebSocket contract |
+| [docs/VERIFICATION_PLAN.md](docs/VERIFICATION_PLAN.md) | Quantitative metrics, analytical baselines, closed-loop scenarios, and build milestones |
 
 ## Roadmap: 3D Can Leak Detection System (MBD)
 
