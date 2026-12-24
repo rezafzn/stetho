@@ -13,8 +13,8 @@ This repository follows a **Model-Based Design (MBD)** workflow: before committi
 ├── acoustic_beamforming_sim.html   # [Active] Interactive 2D/XZ Acoustic Beamforming Simulator
 ├── simulation_3dsetup.FCStd        # FreeCAD assembly for the 3D can-leak line
 ├── docs/                           # MBD planning documentation for the Stetho concept demo
-├── README.md                       # Project documentation & MBD roadmap
-└── (planned) 3d_leak_sim/          # [Upcoming] 3D Can Leak Detection System simulation
+├── 3d_leak_sim/                    # [Phase 1] Core Python MBD engine, API, and pytest suite
+└── README.md                       # Project documentation & MBD roadmap
 ```
 
 ---
@@ -77,6 +77,44 @@ MBD planning baseline for the Stetho 3D can-leak simulation and concept demo. Th
 | [docs/CONTROL_ARCHITECTURE.md](docs/CONTROL_ARCHITECTURE.md) | Inspection window, thresholding, belt-speed delay compensation, reject timing, and latency budget |
 | [docs/UI_AND_APP_SPEC.md](docs/UI_AND_APP_SPEC.md) | `pywebview` two-tab shell, Stetho detection UI, and FastAPI/WebSocket contract |
 | [docs/VERIFICATION_PLAN.md](docs/VERIFICATION_PLAN.md) | Quantitative metrics, analytical baselines, closed-loop scenarios, and build milestones |
+
+## Module 2: Phase 1 Core Python MBD Engine
+
+**Directory:** `3d_leak_sim/`
+
+This package is the deterministic backend for the 3D can-leak line. It owns the simulation clock, CAD-aligned kinematics, 40 kHz acoustics, CSM beamforming, closed-loop reject control, and the FastAPI / WebSocket contract. The Three.js viewport and Stetho detection UI are later phases and are not included here.
+
+### Install
+
+```bash
+cd 3d_leak_sim
+python3 -m pip install -r requirements.txt
+python3 -m pip install -e .
+```
+
+### Run the engine API
+
+```bash
+cd 3d_leak_sim
+python3 -m leak_sim --host 127.0.0.1 --port 8765
+```
+
+Then:
+
+- `GET /api/health`
+- `GET /api/scene`
+- `GET /api/snapshot`
+- `POST /api/command` with `{"cmd":"run"}`
+- WebSocket `/ws/state` at 25 Hz
+
+### Run the verification suite
+
+```bash
+cd 3d_leak_sim
+python3 -m pytest
+```
+
+The suite covers CAD transforms, inverse-square and atmospheric attenuation, DAS / DAS+DR / CLEAN, closed-loop pass/reject timing, latency-budget handling, API/WebSocket contract checks, and a CPU frame-time benchmark.
 
 ## Roadmap: 3D Can Leak Detection System (MBD)
 
