@@ -401,10 +401,10 @@ Fallback mode is shown in the UI as `assets: parametric`.
 
 ## 9. Inspection plane
 
-The array faces world `−X`. The default acoustic scan plane is the belt-centre plane:
+The array faces world `−X`. The default acoustic scan plane is the can surface facing the array:
 
 ```text
-X = 0
+X = +22.5 mm          # can radius; matches the default +X pinhole and Tab 2 marker
 Y ∈ [-20, 220] mm     # covers approach through the array station
 Z ∈ [10, 180] mm      # covers the can body
 ```

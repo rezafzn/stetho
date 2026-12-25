@@ -6,7 +6,7 @@ This document provides context, engineering constraints, and coding conventions 
 
 This repository is a **Model-Based Design (MBD)** simulation suite for **Acoustic Beamforming** and **Can Leak Detection**.
 
-* **Current State:** 2D/XZ Acoustic Beamforming Simulator (`acoustic_beamforming_sim.html`) plus the Stetho 3D can-leak engine, Tab 1 viewport, Tab 2 Detection UI, stakeholder demo presets, and closed-loop MBD verification sweeps in `3d_leak_sim/`.
+* **Current State:** 2D/XZ Acoustic Beamforming Simulator and Stetho mic-array layout tool (`acoustic_beamforming_sim.html`) plus the Stetho 3D can-leak engine, Tab 1 viewport, Tab 2 Detection UI, stakeholder demo presets, and closed-loop MBD verification sweeps in `3d_leak_sim/`.
 * **Next Phase:** Orange Pi 5 / SonicCam-64 edge backend speaking the same Tab 2 WebSocket contract.
 
 ## 2. Repository Map

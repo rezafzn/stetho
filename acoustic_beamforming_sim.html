@@ -998,7 +998,9 @@
 
             <div class="topbar-right">
                 <div class="preset-group">
-                    <button class="btn active" data-preset="canleak"
+                    <button class="btn active" data-preset="stetho"
+                        title="Stetho SonicCam-64 CAD layout, 64 mics, 40 kHz, can-surface stand-off">Stetho CAD</button>
+                    <button class="btn" data-preset="canleak"
                         title="Ultrasonic gas leak from a can (40 kHz, D=15 cm, z=50 cm, DAS+DR)">Can leak</button>
                     <button class="btn" data-preset="psf" title="Single source point spread function">Single
                         PSF</button>
@@ -1036,12 +1038,41 @@
                     <div class="ctrl-row">
                         <div class="ctrl-head"><span class="ctrl-label">Topology</span></div>
                         <select id="selTopology">
-                            <option value="spiral">Underbrink spiral</option>
+                            <option value="soniccam64">SonicCam-64 CAD Vogel</option>
+                            <option value="vogel">Vogel spiral</option>
+                            <option value="vogel_tapered">Tapered Vogel</option>
+                            <option value="underbrink">True Underbrink</option>
+                            <option value="fermat">Fermat / sunflower</option>
+                            <option value="spiral">Legacy multi-arm spiral</option>
                             <option value="grid">Square grid</option>
                             <option value="ring">Circular ring</option>
                             <option value="linear">Linear array</option>
                             <option value="random">Random sparse</option>
+                            <option value="import">CSV / JSON import</option>
                         </select>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head"><span class="ctrl-label">Import layout</span></div>
+                        <input type="file" id="fileImport" accept=".csv,.json,text/csv,application/json" />
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head"><span class="ctrl-label">Sample rate f_s</span></div>
+                        <select id="selFs">
+                            <option value="96000">96 kS/s (Nyquist 48 kHz)</option>
+                            <option value="48000">48 kS/s (Nyquist 24 kHz)</option>
+                        </select>
+                    </div>
+
+                    <div class="ctrl-row" id="exportRow">
+                        <div class="ctrl-head"><span class="ctrl-label">Export layout</span></div>
+                        <div class="preset-group">
+                            <button class="btn btn-sm" id="btnExportCsv" type="button">CSV</button>
+                            <button class="btn btn-sm" id="btnExportJson" type="button">JSON</button>
+                            <button class="btn btn-sm" id="btnExportXml" type="button">micgeom.xml</button>
+                            <button class="btn btn-sm" id="btnExportKicad" type="button">KiCad</button>
+                        </div>
                     </div>
 
                     <div class="ctrl-row">
@@ -1221,9 +1252,11 @@
                             4.3 mm</span>
                         <span>Sample rate f_s</span><span class="tabular" style="color:var(--text-primary);">≥ 96
                             kS/s</span>
-                        <span>Array D / M</span><span class="tabular" style="color:var(--text-primary);">15 cm / 32
+                        <span>Array D / M</span><span class="tabular" style="color:var(--text-primary);">CAD 14.86 cm / 64
                             ch</span>
-                        <span>Stand-off z</span><span class="tabular" style="color:var(--text-primary);">0.50 m</span>
+                        <span>Stand-off z</span><span class="tabular" style="color:var(--text-primary);">0.3125–0.335 m</span>
+                        <span>CAD can</span><span class="tabular" style="color:var(--text-primary);">Ø45 × 166 mm</span>
+                        <span>MEMS package</span><span class="tabular" style="color:var(--text-primary);">SPH0641 3.50×2.65 mm</span>
                         <span>Scan window</span><span class="tabular" style="color:var(--text-primary);">40 × 40
                             cm</span>
                         <span>Rayleigh Δx</span><span class="tabular" style="color:var(--text-primary);">34.9 mm</span>
@@ -1369,6 +1402,11 @@
                         <span class="geom-val" id="geomPairs">276</span>
                         <span class="geom-sub" id="geomPairsUnder">12 pairs ≤ λ/2</span>
                     </div>
+                </div>
+                <div class="geom-card" style="margin-top:8px;">
+                    <span class="geom-label">Manufacturability (SPH0641LU4H-1)</span>
+                    <span class="geom-val" id="mfgBadge">PASS</span>
+                    <span class="geom-sub">3.50×2.65 mm + keepout · Ø3.2 mm port · Ø24 mm camera</span>
                 </div>
 
                 <div class="hist-section">
@@ -1542,6 +1580,33 @@
             }
 
             const MAX_MICS = 64;
+            const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+            const MIC_PKG_W_M = 0.00350;
+            const MIC_PKG_H_M = 0.00265;
+            const MIC_KEEPOUT_M = 0.00040;
+            const MIC_PORT_D_M = 0.00320;
+            const CAMERA_KEEPOUT_R_M = 0.012;
+            const CAD_CAN_D_M = 0.045;
+            const CAD_CAN_H_M = 0.166;
+            // SonicCam-64 CAD baffle ports, millimetres, IDs 00–63 (cad_ports.py).
+            const CAD_PORTS_UV_MM = [
+                [36.911, -59.081], [-35.222, -54.389], [-22.799, -48.311], [23.641, -45.884],
+                [37.701, -45.479], [-54.868, -41.363], [-41.232, -40.765], [51.887, -40.455],
+                [-27.560, -35.706], [34.171, -31.509], [20.896, -29.928], [47.145, -27.527],
+                [-42.596, -26.902], [-56.595, -25.925], [-26.560, -22.237], [-69.311, -21.123],
+                [-12.002, -20.788], [58.749, -18.953], [22.691, -15.897], [37.550, -15.643],
+                [-38.984, -14.093], [-53.922, -11.671], [48.962, -8.825], [67.921, -6.518],
+                [-66.079, -5.258], [-28.853, -3.787], [33.619, -1.500], [-47.153, 0.153],
+                [57.388, 2.186], [43.747, 7.592], [-59.054, 8.141], [-36.486, 8.146],
+                [73.735, 8.946], [62.224, 16.186], [-48.997, 18.074], [-67.581, 18.758],
+                [33.149, 19.067], [48.894, 19.997], [-23.045, 23.083], [19.528, 23.247],
+                [-36.783, 23.567], [-5.644, 25.476], [-56.368, 29.860], [62.921, 32.032],
+                [35.363, 32.184], [49.485, 34.192], [4.688, 35.278], [-16.788, 36.181],
+                [-43.368, 36.792], [19.577, 37.397], [-29.756, 39.074], [-60.046, 42.948],
+                [32.207, 45.497], [-3.856, 45.636], [45.507, 48.872], [13.400, 49.210],
+                [-45.357, 50.328], [-15.996, 51.586], [-30.258, 53.205], [24.420, 57.821],
+                [2.894, 58.458], [37.072, 62.788], [-10.850, 64.390], [12.605, 68.031]
+            ];
             let seedVal = 20190422;
             let unitPosErr = [];
             let unitPhaseErr = [];
@@ -1571,10 +1636,14 @@
                 hanning: false,
 
                 freq: 40000,
+                fsHz: 96000,
                 z: 0.50,
                 dz: 0.00,
                 dynRange: 15,
                 scanWidth: 0.40,
+                importedPts: [],
+                canDiameter: 0.066,
+                canHeight: 0.150,
 
                 sourceMode: 'single', // 'single' | 'dual'
                 dualSpacing: 0.44,
@@ -1669,13 +1738,81 @@
             // =========================================================================
             // 1. MICROPHONE ARRAY GEOMETRY & PAIRWISE METRICS
             // =========================================================================
+            function balancedSubset(points, M) {
+                if (M >= points.length) return points.slice();
+                const chosen = [];
+                const used = new Uint8Array(points.length);
+                let best = 0, bestR = Infinity;
+                for (let i = 0; i < points.length; i++) {
+                    const r = Math.hypot(points[i].x, points[i].y);
+                    if (r < bestR) { bestR = r; best = i; }
+                }
+                chosen.push(points[best]);
+                used[best] = 1;
+                while (chosen.length < M) {
+                    let pick = -1, bestScore = -1;
+                    for (let i = 0; i < points.length; i++) {
+                        if (used[i]) continue;
+                        let minD = Infinity;
+                        for (const c of chosen) {
+                            minD = Math.min(minD, Math.hypot(points[i].x - c.x, points[i].y - c.y));
+                        }
+                        if (minD > bestScore) { bestScore = minD; pick = i; }
+                    }
+                    used[pick] = 1;
+                    chosen.push(points[pick]);
+                }
+                return chosen;
+            }
+
+            function vogelPoints(M, R, taper) {
+                const pts = [];
+                const rMin = 0.16 * R;
+                for (let i = 0; i < M; i++) {
+                    const frac = M === 1 ? 0 : i / (M - 1);
+                    const radial = taper ? Math.pow(frac, 0.72) : Math.sqrt((i + 0.5) / M);
+                    const r = rMin + (R - rMin) * radial;
+                    const th = i * GOLDEN_ANGLE;
+                    pts.push({ x: r * Math.cos(th), y: r * Math.sin(th) });
+                }
+                return pts;
+            }
+
+            function underbrinkPoints(M, R) {
+                const pts = [];
+                const nArms = Math.max(5, Math.round(Math.sqrt(M)));
+                const rMin = 0.18 * R;
+                for (let i = 0; i < M; i++) {
+                    const arm = i % nArms;
+                    const ring = Math.floor(i / nArms);
+                    const nRings = Math.max(1, Math.ceil(M / nArms));
+                    const frac = nRings === 1 ? 0 : ring / (nRings - 1);
+                    const r = rMin * Math.pow(R / rMin, frac);
+                    const theta = (2 * Math.PI * arm) / nArms + 0.85 * Math.log(Math.max(r / rMin, 1e-6));
+                    pts.push({ x: r * Math.cos(theta), y: r * Math.sin(theta), arm, armIdx: ring });
+                }
+                return pts;
+            }
+
             function generateArray() {
                 const M = state.M;
                 const D = state.D;
                 const R = D / 2;
                 const pts = [];
+                let skipRecenter = false;
 
-                if (state.topology === 'spiral') {
+                if (state.topology === 'soniccam64') {
+                    const cad = CAD_PORTS_UV_MM.map((p, idx) => ({ x: p[0] * 1e-3, y: p[1] * 1e-3, cadId: idx }));
+                    pts.push(...balancedSubset(cad, Math.min(M, cad.length)));
+                    skipRecenter = true;
+                } else if (state.topology === 'vogel') {
+                    pts.push(...vogelPoints(M, R, false));
+                } else if (state.topology === 'vogel_tapered') {
+                    pts.push(...vogelPoints(M, R, true));
+                } else if (state.topology === 'underbrink' || state.topology === 'spiral') {
+                    if (state.topology === 'underbrink') {
+                        pts.push(...underbrinkPoints(M, R));
+                    } else {
                     const nArms = M >= 35 ? 7 : 5;
                     const perArm = Math.ceil(M / nArms);
                     let count = 0;
@@ -1689,6 +1826,17 @@
                             count++;
                         }
                     }
+                    }
+                } else if (state.topology === 'fermat') {
+                    for (let i = 0; i < M; i++) {
+                        const r = R * Math.sqrt((i + 0.5) / M);
+                        const th = i * GOLDEN_ANGLE;
+                        pts.push({ x: r * Math.cos(th), y: r * Math.sin(th) });
+                    }
+                } else if (state.topology === 'import') {
+                    const src = state.importedPts.length ? state.importedPts : CAD_PORTS_UV_MM.map(p => ({ x: p[0] * 1e-3, y: p[1] * 1e-3 }));
+                    pts.push(...src.slice(0, Math.min(M, src.length, MAX_MICS)));
+                    skipRecenter = true;
                 } else if (state.topology === 'grid') {
                     const cols = Math.ceil(Math.sqrt(M));
                     const rows = Math.ceil(M / cols);
@@ -1717,11 +1865,14 @@
                     }
                 }
 
-                // Recenter to phase center
-                let cx = 0, cy = 0;
-                for (const p of pts) { cx += p.x; cy += p.y; }
-                cx /= pts.length; cy /= pts.length;
-                for (const p of pts) { p.x -= cx; p.y -= cy; }
+                // Recenter to phase center except CAD / imported layouts, which keep baffle coordinates.
+                if (!skipRecenter) {
+                    let cx = 0, cy = 0;
+                    for (const p of pts) { cx += p.x; cy += p.y; }
+                    cx /= pts.length; cy /= pts.length;
+                    for (const p of pts) { p.x -= cx; p.y -= cy; }
+                }
+                state.M = pts.length;
 
                 const posErrM = state.posErrMm * 1e-3;
                 const phaseErrRad = (state.phaseErrDeg * Math.PI) / 180;
@@ -1759,11 +1910,12 @@
                 pairDistances = [];
                 let minD = Infinity, maxD = 0;
                 let minI = 0, minJ = 1, maxI = 0, maxJ = 1;
-                const nnDist = new Float64Array(M).fill(Infinity);
-                const nnIdx = new Int32Array(M).fill(-1);
+                const nMics = mics.length;
+                const nnDist = new Float64Array(nMics).fill(Infinity);
+                const nnIdx = new Int32Array(nMics).fill(-1);
 
-                for (let i = 0; i < M; i++) {
-                    for (let j = i + 1; j < M; j++) {
+                for (let i = 0; i < nMics; i++) {
+                    for (let j = i + 1; j < nMics; j++) {
                         const d = Math.hypot(mics[i].x - mics[j].x, mics[i].y - mics[j].y);
                         pairDistances.push(d);
                         if (d < minD) { minD = d; minI = i; minJ = j; }
@@ -1779,7 +1931,7 @@
                 let nnSum = 0;
                 const edgeSet = new Set();
                 nnEdges = [];
-                for (let i = 0; i < M; i++) {
+                for (let i = 0; i < nMics; i++) {
                     nnSum += nnDist[i];
                     const j = nnIdx[i];
                     if (j >= 0) {
@@ -1791,8 +1943,48 @@
                         }
                     }
                 }
-                meanNN = M > 0 ? nnSum / M : 0;
+                meanNN = nMics > 0 ? nnSum / nMics : 0;
+                updateManufacturability();
                 nnEdges.sort((a, b) => a.d - b.d);
+            }
+
+            function micKeepoutHalf() {
+                return {
+                    hw: 0.5 * MIC_PKG_W_M + MIC_KEEPOUT_M,
+                    hh: 0.5 * MIC_PKG_H_M + MIC_KEEPOUT_M
+                };
+            }
+
+            function boxesOverlap(a, b) {
+                return Math.abs(a.x - b.x) < (a.hw + b.hw) && Math.abs(a.y - b.y) < (a.hh + b.hh);
+            }
+
+            function updateManufacturability() {
+                const { hw, hh } = micKeepoutHalf();
+                const colliding = new Set();
+                let minC2C = Infinity;
+                for (let i = 0; i < mics.length; i++) {
+                    mics[i].collision = false;
+                    mics[i].cameraHit = Math.hypot(mics[i].x, mics[i].y) < (CAMERA_KEEPOUT_R_M + Math.hypot(hw, hh));
+                    if (mics[i].cameraHit) colliding.add(i);
+                    for (let j = i + 1; j < mics.length; j++) {
+                        const d = Math.hypot(mics[i].x - mics[j].x, mics[i].y - mics[j].y);
+                        if (d < minC2C) minC2C = d;
+                        const overlapPkg = boxesOverlap(
+                            { x: mics[i].x, y: mics[i].y, hw, hh },
+                            { x: mics[j].x, y: mics[j].y, hw, hh }
+                        );
+                        const overlapPort = d < MIC_PORT_D_M;
+                        if (overlapPkg || overlapPort) {
+                            colliding.add(i);
+                            colliding.add(j);
+                        }
+                    }
+                }
+                for (const i of colliding) mics[i].collision = true;
+                metrics.minCenterMm = isFinite(minC2C) ? minC2C * 1000 : 0;
+                metrics.collisionCount = colliding.size;
+                metrics.mfgPass = colliding.size === 0;
             }
 
             // Minimum Spanning Tree (Prim's algorithm) for Random sparse Pitch/links mode
@@ -1909,16 +2101,30 @@
             const steerRe = new Float64Array(MAX_MICS);
             const steerIm = new Float64Array(MAX_MICS);
 
-            function evalCSMPower(px, py, pz, k, cRe, cIm) {
+            // Unit-norm near-field steering: a_m = w_m exp(-j k r) / r, g = a / ||a||.
+            // The previous r / z magnitude grew monotonically with depth and pinned XZ peaks to the far edge.
+            function fillUnitNormSteering(px, py, pz, k) {
                 const M = mics.length;
+                let n2 = 0;
                 for (let m = 0; m < M; m++) {
                     const mic = mics[m];
-                    const r = Math.hypot(px - mic.x, py - mic.y, pz - mic.z);
-                    const mag = mic.wNorm * (r / state.z);
+                    const r = Math.max(Math.hypot(px - mic.x, py - mic.y, pz - mic.z), 1e-4);
+                    const mag = mic.wNorm / r;
                     const ph = -k * r;
                     steerRe[m] = mag * Math.cos(ph);
                     steerIm[m] = mag * Math.sin(ph);
+                    n2 += mag * mag;
                 }
+                const inv = 1.0 / Math.sqrt(Math.max(n2, 1e-20));
+                for (let m = 0; m < M; m++) {
+                    steerRe[m] *= inv;
+                    steerIm[m] *= inv;
+                }
+            }
+
+            function evalCSMPower(px, py, pz, k, cRe, cIm) {
+                const M = mics.length;
+                fillUnitNormSteering(px, py, pz, k);
 
                 let sum = 0;
                 for (let i = 0; i < M; i++) {
@@ -1940,18 +2146,16 @@
             }
 
             // Fast rank-1 PSF evaluation for a unit source at (sx, sy, z)
-            function evalUnitPSF(px, py, z, k, pRe, pIm, useDR) {
+            function evalUnitPSF(px, py, pz, k, pRe, pIm, useDR) {
                 const M = mics.length;
+                fillUnitNormSteering(px, py, pz, k);
                 let sumRe = 0, sumIm = 0, diagSum = 0;
                 for (let m = 0; m < M; m++) {
-                    const mic = mics[m];
-                    const r = Math.hypot(px - mic.x, py - mic.y, z - mic.z);
-                    const mag = mic.wNorm * (r / z);
-                    const ph = k * r;
-                    const c = Math.cos(ph), s = Math.sin(ph);
-                    sumRe += mag * (c * pRe[m] - s * pIm[m]);
-                    sumIm += mag * (c * pIm[m] + s * pRe[m]);
-                    if (useDR) diagSum += mag * mag * (pRe[m] * pRe[m] + pIm[m] * pIm[m]);
+                    const gRe = steerRe[m], gIm = steerIm[m];
+                    // g^H p = (gRe - j gIm) (pRe + j pIm)
+                    sumRe += gRe * pRe[m] + gIm * pIm[m];
+                    sumIm += gRe * pIm[m] - gIm * pRe[m];
+                    if (useDR) diagSum += (gRe * gRe + gIm * gIm) * (pRe[m] * pRe[m] + pIm[m] * pIm[m]);
                 }
                 const full = sumRe * sumRe + sumIm * sumIm;
                 if (useDR) {
@@ -1961,18 +2165,23 @@
                 return full;
             }
 
+            function fillUnitSourcePressure(sx, sy, sz, k, pRe, pIm) {
+                const M = mics.length;
+                for (let m = 0; m < M; m++) {
+                    const r = Math.max(Math.hypot(sx - mics[m].x, sy - mics[m].y, sz - mics[m].z), 1e-4);
+                    const mag = 1.0 / r;
+                    pRe[m] = mag * Math.cos(-k * r);
+                    pIm[m] = mag * Math.sin(-k * r);
+                }
+            }
+
             function computePSFMetrics(k) {
                 const M = mics.length;
                 const z = state.z;
                 const halfW = state.scanWidth / 2;
                 const pRe = new Float64Array(M);
                 const pIm = new Float64Array(M);
-                for (let m = 0; m < M; m++) {
-                    const r = Math.hypot(-mics[m].x, -mics[m].y, z);
-                    const sc = z / r;
-                    pRe[m] = sc * Math.cos(-k * r);
-                    pIm[m] = sc * Math.sin(-k * r);
-                }
+                fillUnitSourcePressure(0, 0, z, k, pRe, pIm);
 
                 const raw = new Float32Array(XY_N * XY_N);
                 let maxP = 0;
@@ -2003,12 +2212,12 @@
                 metrics.msrDb = -maxSideDb;
             }
 
-            function runCLEAN(dirtyPower, k) {
-                const z = state.z;
-                const halfW = state.scanWidth / 2;
+            function runCLEAN(dirtyPower, k, opts) {
+                const nx = opts.nx;
+                const ny = opts.ny;
                 const M = mics.length;
                 const res = new Float32Array(dirtyPower);
-                const clean = new Float32Array(XY_N * XY_N);
+                const clean = new Float32Array(nx * ny);
 
                 let gMax = 0;
                 for (let i = 0; i < res.length; i++) if (res[i] > gMax) gMax = res[i];
@@ -2026,29 +2235,19 @@
                     }
                     if (maxVal <= stopThresh) break;
 
-                    const peakIy = Math.floor(maxIdx / XY_N);
-                    const peakIx = maxIdx % XY_N;
-                    const sx = -halfW + (peakIx / (XY_N - 1)) * state.scanWidth;
-                    const sy = halfW - (peakIy / (XY_N - 1)) * state.scanWidth;
-
-                    for (let m = 0; m < M; m++) {
-                        const r = Math.hypot(sx - mics[m].x, sy - mics[m].y, z);
-                        const sc = z / r;
-                        pRe[m] = sc * Math.cos(-k * r);
-                        pIm[m] = sc * Math.sin(-k * r);
-                    }
+                    const peakIy = Math.floor(maxIdx / nx);
+                    const peakIx = maxIdx % nx;
+                    const src = opts.coord(peakIx, peakIy);
+                    fillUnitSourcePressure(src.x, src.y, src.z, k, pRe, pIm);
 
                     const gainPow = state.cleanGain * maxVal;
-                    for (let iy = 0; iy < XY_N; iy++) {
-                        const py = halfW - (iy / (XY_N - 1)) * state.scanWidth;
-                        const dy = py - sy;
-                        for (let ix = 0; ix < XY_N; ix++) {
-                            const px = -halfW + (ix / (XY_N - 1)) * state.scanWidth;
-                            const dx = px - sx;
-                            const idx = iy * XY_N + ix;
-                            const psfVal = evalUnitPSF(px, py, z, k, pRe, pIm, true);
+                    for (let iy = 0; iy < ny; iy++) {
+                        for (let ix = 0; ix < nx; ix++) {
+                            const q = opts.coord(ix, iy);
+                            const idx = iy * nx + ix;
+                            const psfVal = evalUnitPSF(q.x, q.y, q.z, k, pRe, pIm, true);
                             res[idx] -= gainPow * psfVal;
-                            const d2 = dx * dx + dy * dy;
+                            const d2 = opts.dist2(q, src);
                             if (d2 < 12 * sigma * sigma) {
                                 clean[idx] += gainPow * Math.exp(-d2 * inv2Sig2);
                             }
@@ -2056,15 +2255,65 @@
                     }
                 }
 
-                const out = new Float32Array(XY_N * XY_N);
+                const out = new Float32Array(nx * ny);
                 for (let i = 0; i < out.length; i++) {
                     out[i] = Math.max(clean[i] + Math.max(0, res[i]), 1e-10);
                 }
                 return out;
             }
 
+            function xyCleanOpts() {
+                const halfW = state.scanWidth / 2;
+                return {
+                    nx: XY_N,
+                    ny: XY_N,
+                    coord: (ix, iy) => ({
+                        x: -halfW + (ix / (XY_N - 1)) * state.scanWidth,
+                        y: halfW - (iy / (XY_N - 1)) * state.scanWidth,
+                        z: state.z
+                    }),
+                    dist2: (q, src) => {
+                        const dx = q.x - src.x, dy = q.y - src.y;
+                        return dx * dx + dy * dy;
+                    }
+                };
+            }
+
+            function xzCleanOpts() {
+                const halfW = state.scanWidth / 2;
+                const { zMin, zMax } = getZBounds();
+                return {
+                    nx: XZ_NX,
+                    ny: XZ_NZ,
+                    coord: (ix, iz) => ({
+                        x: -halfW + (ix / (XZ_NX - 1)) * state.scanWidth,
+                        y: state.sliceY,
+                        z: zMax - (iz / (XZ_NZ - 1)) * (zMax - zMin)
+                    }),
+                    dist2: (q, src) => {
+                        const dx = q.x - src.x, dz = q.z - src.z;
+                        return dx * dx + dz * dz;
+                    }
+                };
+            }
+
+            function applyNyquistGuard() {
+                const nyquist = 0.5 * state.fsHz;
+                metrics.nyquistHz = nyquist;
+                metrics.nyquistClamped = false;
+                if (state.freq > nyquist) {
+                    state.freq = nyquist;
+                    metrics.nyquistClamped = true;
+                    const valFreq = document.getElementById('valFreq');
+                    const rngFreq = document.getElementById('rngFreq');
+                    if (valFreq) valFreq.textContent = fmtFreq(state.freq);
+                    if (rngFreq) rngFreq.value = Math.log10(state.freq).toFixed(3);
+                }
+            }
+
             function runSimulation() {
                 generateArray();
+                applyNyquistGuard();
 
                 const lambda = C_SOUND / state.freq;
                 const k = (2 * Math.PI) / lambda;
@@ -2092,7 +2341,7 @@
                             rawPow[iy * XY_N + ix] = evalCSMPower(px, py, state.z, k, cRe, cIm);
                         }
                     }
-                    const finalPow = state.algo === 'clean' ? runCLEAN(rawPow, k) : rawPow;
+                    const finalPow = state.algo === 'clean' ? runCLEAN(rawPow, k, xyCleanOpts()) : rawPow;
                     let maxDb = -1e9;
                     for (let i = 0; i < finalPow.length; i++) {
                         const db = 10 * Math.log10(finalPow[i]);
@@ -2101,21 +2350,27 @@
                     }
                     mapMaxDb = maxDb;
                     mapMinDb = maxDb - state.dynRange;
+                    metrics.mapMsrDb = computeMapMSR(xyGrid, XY_N, XY_N);
                 } else {
                     const { zMin, zMax } = getZBounds();
-                    let maxDb = -1e9;
+                    const rawPow = new Float32Array(XZ_NX * XZ_NZ);
                     for (let iz = 0; iz < XZ_NZ; iz++) {
                         const pz = zMax - (iz / (XZ_NZ - 1)) * (zMax - zMin);
                         for (let ix = 0; ix < XZ_NX; ix++) {
                             const px = -halfW + (ix / (XZ_NX - 1)) * state.scanWidth;
-                            const pow = evalCSMPower(px, state.sliceY, pz, k, cRe, cIm);
-                            const db = 10 * Math.log10(pow);
-                            xzGrid[iz * XZ_NX + ix] = db;
-                            if (db > maxDb) maxDb = db;
+                            rawPow[iz * XZ_NX + ix] = evalCSMPower(px, state.sliceY, pz, k, cRe, cIm);
                         }
+                    }
+                    const finalPow = state.algo === 'clean' ? runCLEAN(rawPow, k, xzCleanOpts()) : rawPow;
+                    let maxDb = -1e9;
+                    for (let i = 0; i < finalPow.length; i++) {
+                        const db = 10 * Math.log10(finalPow[i]);
+                        xzGrid[i] = db;
+                        if (db > maxDb) maxDb = db;
                     }
                     mapMaxDb = maxDb;
                     mapMinDb = maxDb - state.dynRange;
+                    metrics.mapMsrDb = computeMapMSR(xzGrid, XZ_NX, XZ_NZ);
                 }
 
                 measureProfileBW();
@@ -2147,34 +2402,59 @@
                 return { grid: xyGrid, nx: XY_N, ny: XY_N, col: ix, isDepth: false };
             }
 
-            function measureProfileBW() {
-                const { grid, nx, row } = getActiveProfileRow();
-                let maxVal = -1e9, maxIdx = 0;
-                for (let ix = 0; ix < nx; ix++) {
-                    const v = grid[row * nx + ix];
-                    if (v > maxVal) { maxVal = v; maxIdx = ix; }
+            function interpMinus3dBWidth(values, spacing) {
+                let maxIdx = 0, maxVal = -1e9;
+                for (let i = 0; i < values.length; i++) {
+                    if (values[i] > maxVal) { maxVal = values[i]; maxIdx = i; }
                 }
                 const thresh = maxVal - 3.0;
-                let l = maxIdx, r = maxIdx;
-                while (l > 0 && grid[row * nx + l] > thresh) l--;
-                while (r < nx - 1 && grid[row * nx + r] > thresh) r++;
-                const dx = state.scanWidth / (nx - 1);
-                metrics.measBw3dB = Math.max(dx, (r - l) * dx);
-
-                // Y / Z column -3 dB width
-                const colData = getActiveProfileCol();
-                let maxY = -1e9, maxIy = 0;
-                for (let iy = 0; iy < colData.ny; iy++) {
-                    const v = colData.grid[iy * colData.nx + colData.col];
-                    if (v > maxY) { maxY = v; maxIy = iy; }
+                let left = maxIdx;
+                while (left > 0 && values[left] > thresh) left--;
+                let right = maxIdx;
+                while (right < values.length - 1 && values[right] > thresh) right++;
+                let leftPos = left;
+                if (left < maxIdx && values[left] <= thresh && values[left + 1] !== values[left]) {
+                    leftPos = left + (thresh - values[left]) / (values[left + 1] - values[left]);
                 }
-                const threshY = maxY - 3.0;
-                let t = maxIy, b = maxIy;
-                while (t > 0 && colData.grid[t * colData.nx + colData.col] > threshY) t--;
-                while (b < colData.ny - 1 && colData.grid[b * colData.nx + colData.col] > threshY) b++;
+                let rightPos = right;
+                if (right > maxIdx && values[right] <= thresh && values[right - 1] !== values[right]) {
+                    rightPos = (right - 1) + (thresh - values[right - 1]) / (values[right] - values[right - 1]);
+                }
+                return Math.max(spacing, (rightPos - leftPos) * spacing);
+            }
+
+            function computeMapMSR(grid, nx, ny) {
+                let peak = -1e9, peakIdx = 0;
+                for (let i = 0; i < grid.length; i++) {
+                    if (grid[i] > peak) { peak = grid[i]; peakIdx = i; }
+                }
+                const pi = peakIdx % nx;
+                const pj = Math.floor(peakIdx / nx);
+                const excl = Math.max(2, Math.round(0.75 * metrics.rayleigh / (state.scanWidth / Math.max(nx - 1, 1))));
+                let side = -1e9;
+                for (let j = 0; j < ny; j++) {
+                    for (let i = 0; i < nx; i++) {
+                        if (Math.abs(i - pi) <= excl && Math.abs(j - pj) <= excl) continue;
+                        const v = grid[j * nx + i];
+                        if (v > side) side = v;
+                    }
+                }
+                return peak - side;
+            }
+
+            function measureProfileBW() {
+                const { grid, nx, row } = getActiveProfileRow();
+                const rowVals = new Float32Array(nx);
+                for (let ix = 0; ix < nx; ix++) rowVals[ix] = grid[row * nx + ix];
+                const dx = state.scanWidth / (nx - 1);
+                metrics.measBw3dB = interpMinus3dBWidth(rowVals, dx);
+
+                const colData = getActiveProfileCol();
+                const colVals = new Float32Array(colData.ny);
+                for (let iy = 0; iy < colData.ny; iy++) colVals[iy] = colData.grid[iy * colData.nx + colData.col];
                 const { zMin, zMax } = getZBounds();
                 const dy = (colData.isDepth ? (zMax - zMin) : state.scanWidth) / (colData.ny - 1);
-                metrics.measBwY3dB = Math.max(dy, (b - t) * dy);
+                metrics.measBwY3dB = interpMinus3dBWidth(colVals, dy);
 
                 const cxEl = document.getElementById('cornerSliceX');
                 const cyEl = document.getElementById('cornerSliceY');
@@ -2276,7 +2556,7 @@
 
                 // Subtle pressurized can outline (66 mm dia x 150 mm tall) in Can Leak preset
                 if (state.canOverlay && state.viewMode === 'xy') {
-                    const canW = 0.066, canH = 0.150;
+                    const canW = state.canDiameter, canH = state.canHeight;
                     const xL = xToPx(-canW / 2), xR = xToPx(canW / 2);
                     const yT = yToPx(canH / 2), yB = yToPx(-canH / 2);
                     ctx.save();
@@ -2287,7 +2567,7 @@
                     ctx.fillStyle = 'rgba(76, 195, 138, 0.9)';
                     ctx.font = '500 9.5px JetBrains Mono, monospace';
                     ctx.textAlign = 'center';
-                    ctx.fillText('Can Ø6.6×15 cm', (xL + xR) / 2, yT - 5);
+                    ctx.fillText(`Can Ø${(canW * 1000).toFixed(0)}×${(canH * 1000).toFixed(0)} mm`, (xL + xR) / 2, yT - 5);
                     ctx.restore();
                 }
 
@@ -2783,6 +3063,15 @@
                 ctx.stroke();
                 ctx.restore();
 
+                // Ø24 mm camera keep-out at the baffle origin
+                ctx.save();
+                ctx.strokeStyle = 'rgba(229, 169, 60, 0.7)';
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.arc(cx, cy, CAMERA_KEEPOUT_R_M * scale, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+
                 const placedBoxes = [];
                 const isAliased = dMinPair.d > metrics.halfLambda;
                 const dMinColor = isAliased ? '#f05a5f' : '#f4f4f4';
@@ -2923,9 +3212,9 @@
                         ctx.beginPath(); ctx.arc(tx, ty, 2, 0, Math.PI * 2); ctx.fill();
                     }
 
-                    ctx.fillStyle = isActive ? '#ffffff' : '#d4d4d4';
+                    ctx.fillStyle = m.collision ? '#f05a5f' : (isActive ? '#ffffff' : '#d4d4d4');
                     ctx.beginPath(); ctx.arc(mx, my, rDot, 0, Math.PI * 2); ctx.fill();
-                    ctx.strokeStyle = '#000000';
+                    ctx.strokeStyle = m.collision ? '#f05a5f' : '#000000';
                     ctx.lineWidth = 1.2;
                     ctx.stroke();
 
@@ -3049,8 +3338,9 @@
                 document.getElementById('teleHalfLambda').textContent = `λ/2 = ${fmtDist(metrics.halfLambda)}`;
                 document.getElementById('teleRayleigh').textContent = fmtDist(metrics.rayleigh);
                 document.getElementById('teleMeasBw').textContent = `Measured -3 dB: ${fmtDist(metrics.measBw3dB)}`;
-                document.getElementById('teleMSR').textContent = `${metrics.msrDb.toFixed(1)} dB`;
-                document.getElementById('teleMSL').textContent = `PSF MSL: ${metrics.mslDb.toFixed(1)} dB`;
+                const liveMsr = Number.isFinite(metrics.mapMsrDb) ? metrics.mapMsrDb : metrics.msrDb;
+                document.getElementById('teleMSR').textContent = `${liveMsr.toFixed(1)} dB`;
+                document.getElementById('teleMSL').textContent = `${state.algo === 'das' ? 'DAS' : state.algo === 'clean' ? 'CLEAN' : 'DAS+DR'} map MSR · PSF MSL: ${metrics.mslDb.toFixed(1)} dB`;
                 document.getElementById('teleFalias').textContent = fmtFreq(metrics.fAlias);
 
                 const lossEl = document.getElementById('canLeakLossNote');
@@ -3062,7 +3352,14 @@
 
                 const dot = document.getElementById('teleAliasDot');
                 const stateTxt = document.getElementById('teleAliasState');
-                if (state.freq <= metrics.fAlias) {
+                const nyquist = 0.5 * state.fsHz;
+                if (metrics.nyquistClamped) {
+                    dot.className = 'status-dot dot-bad';
+                    stateTxt.textContent = `Clamped to Nyquist ${fmtFreq(nyquist)} (${fmtFreq(state.fsHz)})`;
+                } else if (state.freq > nyquist + 1e-6) {
+                    dot.className = 'status-dot dot-bad';
+                    stateTxt.textContent = `Above Nyquist (${fmtFreq(nyquist)} at ${fmtFreq(state.fsHz)})`;
+                } else if (state.freq <= metrics.fAlias) {
                     dot.className = 'status-dot dot-ok';
                     stateTxt.textContent = 'Nominal (f ≤ f_alias)';
                 } else if (state.topology === 'grid' || state.topology === 'linear') {
@@ -3076,6 +3373,13 @@
                 // Geometry readout cards
                 document.getElementById('geomDmin').textContent = fmtDist(dMinPair.d);
                 document.getElementById('geomDminRatio').textContent = `${(dMinPair.d / metrics.halfLambda).toFixed(2)}× λ/2`;
+                const mfgEl = document.getElementById('mfgBadge');
+                if (mfgEl) {
+                    mfgEl.textContent = metrics.mfgPass
+                        ? `PASS · min c-c ${metrics.minCenterMm.toFixed(2)} mm`
+                        : `COLLISION · ${metrics.collisionCount} mics · min c-c ${metrics.minCenterMm.toFixed(2)} mm`;
+                    mfgEl.style.color = metrics.mfgPass ? 'var(--semantic-ok)' : 'var(--semantic-bad)';
+                }
                 document.getElementById('geomMeanNN').textContent = fmtDist(meanNN);
                 document.getElementById('geomMeanNNSub').textContent = `Across ${state.M} mics`;
                 document.getElementById('geomDmax').textContent = fmtDist(dMaxPair.d);
@@ -3113,6 +3417,7 @@
 
             function syncControlsUI() {
                 document.getElementById('selTopology').value = state.topology;
+                document.getElementById('selFs').value = String(state.fsHz);
                 document.getElementById('rngM').value = state.M;
                 document.getElementById('valM').textContent = state.M;
                 document.getElementById('rngD').value = state.D;
@@ -3167,10 +3472,26 @@
                     posErrMm: 0.0, phaseErrDeg: 0,
                     algo: 'das', cleanGain: 0.25, cleanIter: 25, viewMode: 'xy',
                     canOverlay: false,
+                    canDiameter: CAD_CAN_D_M,
+                    canHeight: CAD_CAN_H_M,
+                    fsHz: 96000,
                     pinnedMicA: -1, pinnedMicB: -1
                 });
 
-                if (name === 'canleak') {
+                if (name === 'stetho') {
+                    state.topology = 'soniccam64';
+                    state.M = 64;
+                    state.D = 0.1486;
+                    state.freq = 40000;
+                    state.z = 0.3125;
+                    state.scanWidth = 0.24;
+                    state.snrDb = 20;
+                    state.algo = 'dr';
+                    state.canOverlay = true;
+                    state.canDiameter = CAD_CAN_D_M;
+                    state.canHeight = CAD_CAN_H_M;
+                    state.fsHz = 96000;
+                } else if (name === 'canleak') {
                     state.topology = 'spiral';
                     state.M = 32;
                     state.D = 0.15;
@@ -3180,6 +3501,8 @@
                     state.snrDb = 20;
                     state.algo = 'dr';
                     state.canOverlay = true;
+                    state.canDiameter = 0.066;
+                    state.canHeight = 0.150;
                 } else if (name === 'rayleigh') {
                     state.freq = 1500;
                     state.sourceMode = 'dual';
@@ -3295,6 +3618,21 @@
 
                 // Sidebar controls
                 document.getElementById('selTopology').addEventListener('change', e => { state.topology = e.target.value; runSimulation(); });
+                document.getElementById('selFs').addEventListener('change', e => { state.fsHz = +e.target.value; runSimulation(); syncControlsUI(); });
+                document.getElementById('fileImport').addEventListener('change', async e => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const text = await file.text();
+                    state.importedPts = parseImportedLayout(text, file.name);
+                    state.topology = 'import';
+                    state.M = Math.min(MAX_MICS, Math.max(1, state.importedPts.length));
+                    syncControlsUI();
+                    runSimulation();
+                });
+                document.getElementById('btnExportCsv').addEventListener('click', () => downloadText('stetho_array.csv', exportCsv(), 'text/csv'));
+                document.getElementById('btnExportJson').addEventListener('click', () => downloadText('stetho_array.json', exportJson(), 'application/json'));
+                document.getElementById('btnExportXml').addEventListener('click', () => downloadText('soniccam64_acoular_micgeom.xml', exportMicgeomXml(), 'application/xml'));
+                document.getElementById('btnExportKicad').addEventListener('click', () => downloadText('stetho_kicad_placement.csv', exportKicadCsv(), 'text/csv'));
                 document.getElementById('rngM').addEventListener('input', e => { state.M = +e.target.value; document.getElementById('valM').textContent = state.M; runSimulation(); });
                 document.getElementById('rngD').addEventListener('input', e => { state.D = +e.target.value; document.getElementById('valD').textContent = `${state.D.toFixed(2)} m`; runSimulation(); });
                 document.getElementById('chkHanning').addEventListener('change', e => { state.hanning = e.target.checked; runSimulation(); });
@@ -3494,9 +3832,104 @@
                 window.addEventListener('resize', renderAll);
             }
 
+            function downloadText(filename, text, mime) {
+                const blob = new Blob([text], { type: mime });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(a.href);
+            }
+
+            function parseImportedLayout(text, filename) {
+                const pts = [];
+                const asMm = raw => (Math.abs(raw) > 2 ? raw * 1e-3 : raw);
+                if (filename.toLowerCase().endsWith('.json') || text.trim().startsWith('{') || text.trim().startsWith('[')) {
+                    const data = JSON.parse(text);
+                    const rows = Array.isArray(data) ? data : (data.mics || data.positions || data.ports || []);
+                    for (const row of rows) {
+                        if (Array.isArray(row)) pts.push({ x: asMm(+row[0]), y: asMm(+row[1]) });
+                        else pts.push({ x: asMm(+(row.x ?? row.X ?? row.u ?? row.x_m ?? row.x_mm)), y: asMm(+(row.y ?? row.Y ?? row.v ?? row.y_m ?? row.y_mm)) });
+                    }
+                } else {
+                    const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+                    for (const line of lines) {
+                        if (/[A-Za-z]/.test(line) && !/^[-+0-9]/.test(line)) continue;
+                        const parts = line.split(/[,;\s]+/).filter(Boolean);
+                        if (parts.length < 2) continue;
+                        const x = +parts[parts.length >= 3 && Number.isNaN(+parts[0]) ? 1 : 0];
+                        const y = +parts[parts.length >= 3 && Number.isNaN(+parts[0]) ? 2 : 1];
+                        if (Number.isFinite(x) && Number.isFinite(y)) pts.push({ x: asMm(x), y: asMm(y) });
+                    }
+                }
+                return pts.slice(0, MAX_MICS);
+            }
+
+            function exportCsv() {
+                const lines = ['id,x_m,y_m,x_mm,y_mm'];
+                mics.forEach(m => lines.push(`${m.id},${m.x.toFixed(6)},${m.y.toFixed(6)},${(m.x * 1000).toFixed(3)},${(m.y * 1000).toFixed(3)}`));
+                return lines.join('\n') + '\n';
+            }
+
+            function exportJson() {
+                return JSON.stringify({
+                    name: 'Stetho SonicCam layout',
+                    units: 'm',
+                    topology: state.topology,
+                    mics: mics.map(m => ({ id: m.id, x: m.x, y: m.y, z: 0 }))
+                }, null, 2);
+            }
+
+            function exportMicgeomXml() {
+                const body = mics.map(m => `  <pos Name="Mic ${String(m.id).padStart(2, '0')}">\n    <x>${m.x.toFixed(6)}</x>\n    <y>${m.y.toFixed(6)}</y>\n    <z>0.000000</z>\n  </pos>`).join('\n');
+                return `<?xml version="1.0" encoding="utf-8"?>\n<MicArray name="SonicCam-64">\n${body}\n</MicArray>\n`;
+            }
+
+            function exportKicadCsv() {
+                const lines = ['Ref,X_mm,Y_mm,Rotation_deg'];
+                mics.forEach(m => lines.push(`MK${m.id},${(m.x * 1000).toFixed(3)},${(m.y * 1000).toFixed(3)},0`));
+                return lines.join('\n') + '\n';
+            }
+
+            function xzPeak() {
+                let maxDb = -1e9, maxIdx = 0;
+                for (let i = 0; i < xzGrid.length; i++) {
+                    if (xzGrid[i] > maxDb) { maxDb = xzGrid[i]; maxIdx = i; }
+                }
+                const iz = Math.floor(maxIdx / XZ_NX);
+                const ix = maxIdx % XZ_NX;
+                const { zMin, zMax } = getZBounds();
+                const halfW = state.scanWidth / 2;
+                return {
+                    x: -halfW + (ix / (XZ_NX - 1)) * state.scanWidth,
+                    z: zMax - (iz / (XZ_NZ - 1)) * (zMax - zMin),
+                    db: maxDb
+                };
+            }
+
+            function gridChecksum(grid) {
+                let s = 0;
+                for (let i = 0; i < grid.length; i++) s += grid[i];
+                return s;
+            }
+
+            window.StethoSim = {
+                getState: () => ({ ...state, mfgPass: metrics.mfgPass, minCenterMm: metrics.minCenterMm, collisionCount: metrics.collisionCount, nyquistHz: metrics.nyquistHz, mapMsrDb: metrics.mapMsrDb, measBw3dB: metrics.measBw3dB, measBwY3dB: metrics.measBwY3dB }),
+                getMics: () => mics.map(m => ({ id: m.id, x: m.x, y: m.y, collision: !!m.collision })),
+                xzPeak,
+                xyChecksum: () => gridChecksum(xyGrid),
+                xzChecksum: () => gridChecksum(xzGrid),
+                exportCsv,
+                exportJson,
+                exportMicgeomXml,
+                exportKicadCsv,
+                applyPreset,
+                runSimulation
+            };
+
             window.onload = () => {
                 bindEvents();
-                applyPreset('canleak');
+                applyPreset('stetho');
             };
         })();
     </script>

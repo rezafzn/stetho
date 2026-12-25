@@ -5,7 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from leak_sim.config import SimConfig
-from leak_sim.constants import D_KICK_M, Y_KICK_M, Y_WINDOW_ENTER_M, Y_WINDOW_EXIT_M
+from leak_sim.constants import (
+    CAN_Z_MAX_M,
+    CAN_Z_MIN_M,
+    D_KICK_M,
+    Y_KICK_M,
+    Y_WINDOW_ENTER_M,
+    Y_WINDOW_EXIT_M,
+)
 from leak_sim.coords import world_to_array_uv_m
 from leak_sim.kinematics import (
     CAN_EXITED,
@@ -20,6 +27,15 @@ from leak_sim.kinematics import (
     LineKinematics,
 )
 from leak_sim.telemetry import LOG_RING_MAX, classify_log_category, wall_stamp
+
+
+def peak_on_can_body(peak_z_m: float, gate_z_m: float = 0.0) -> bool:
+    """True when a peak Z lies on the aerosol-can body, with a small localization margin."""
+    margin = max(float(gate_z_m), 0.0)
+    # gate_z_m remains a localization tolerance, but the association window is the
+    # full CAD can height rather than a hardcoded 67 mm mid-body centre.
+    loc_margin = min(margin, 0.012)
+    return (CAN_Z_MIN_M - loc_margin) <= float(peak_z_m) <= (CAN_Z_MAX_M + loc_margin)
 
 
 LINE_IDLE = "IDLE"
@@ -162,7 +178,7 @@ class Controller:
                 continue
             gated = (
                 abs(peak_y_m - can.y_m) <= cfg.gate_y_m
-                and abs(peak_z_m - 0.067) <= cfg.gate_z_m
+                and peak_on_can_body(peak_z_m, cfg.gate_z_m)
             )
             if gated:
                 can.peak_db = peak_db if can.peak_db is None else max(can.peak_db, peak_db)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from leak_sim.kinematics import ACT_RETRACTED
+from leak_sim.control import peak_on_can_body
+from leak_sim.kinematics import ACT_RETRACTED, CAN_IN_WINDOW
 from conftest import make_sim
 
 
@@ -135,6 +136,61 @@ def test_reset_clears_counters_and_rod():
     assert sim.control.state.leak_count == 0
     assert sim.kin.actuator.stroke_s == 0.0
     assert sim.kin.actuator.state == ACT_RETRACTED
+
+
+def test_z_gate_accepts_full_can_body_and_rejects_out_of_can():
+    assert peak_on_can_body(0.067)
+    assert peak_on_can_body(0.030)
+    assert peak_on_can_body(0.145)
+    assert peak_on_can_body(0.120)
+    assert not peak_on_can_body(0.190)
+    assert not peak_on_can_body(-0.020)
+    assert not peak_on_can_body(0.250)
+
+
+def _associate_peak(sim, peak_z_m: float, peak_db: float = 86.0) -> None:
+    can = sim.kin.cans[0]
+    can.state = CAN_IN_WINDOW
+    can.y_m = 0.100
+    sim.control.associate_and_confirm(
+        sim.kin,
+        0.0,
+        peak_db=peak_db,
+        peak_y_m=0.100,
+        peak_z_m=peak_z_m,
+        background_db=60.0,
+        predictive=False,
+    )
+
+
+def test_associate_and_confirm_accepts_top_mid_and_bottom_pinholes():
+    for peak_z in (0.030, 0.067, 0.145):
+        sim = make_sim(max_cans=1, leak_can_ids=(1,), n_confirm=1, pinhole_z_m=peak_z)
+        if not sim.kin.cans:
+            sim.kin.maybe_spawn()
+        _associate_peak(sim, peak_z)
+        assert sim.kin.cans[0].confirm_count >= 1, peak_z
+        assert sim.control.state.leak_count == 1, peak_z
+
+
+def test_associate_and_confirm_rejects_out_of_can_peak():
+    sim = make_sim(max_cans=1, leak_can_ids=(1,), n_confirm=1)
+    if not sim.kin.cans:
+        sim.kin.maybe_spawn()
+    _associate_peak(sim, 0.200, peak_db=86.0)
+    assert sim.kin.cans[0].confirm_count == 0
+    assert sim.control.state.leak_count == 0
+
+
+def test_closed_loop_detects_valve_and_bottom_pinholes():
+    for z_m in (0.030, 0.067, 0.145):
+        sim = make_sim(max_cans=2, leak_can_ids=(1,), pinhole_z_m=z_m, leak_spl_db=86.0)
+        sim.start()
+        assert sim.run_until(lambda s: s.control.state.leak_count == 1, timeout_s=4.0), z_m
+        leak_logs = [e.message for e in sim.control.state.logs if e.message.startswith("LEAK")]
+        assert leak_logs, z_m
+        peak = float(leak_logs[0].split("peak=")[1].split()[0])
+        assert peak >= 80.0, (z_m, peak)
 
 
 def test_determinism_same_seed_same_decisions():

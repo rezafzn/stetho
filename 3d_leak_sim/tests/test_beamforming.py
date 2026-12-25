@@ -4,8 +4,9 @@ import numpy as np
 
 from leak_sim.acoustics import LeakSource, csm_from_snapshots, snapshot_matrix
 from leak_sim.array_geom import build_array
-from leak_sim.beamforming import Beamformer, apply_diagonal_removal, das_power
-from leak_sim.constants import C_SOUND_M_S, F0_HZ
+from leak_sim.beamforming import Beamformer, apply_diagonal_removal, build_scan_grid, das_power
+from leak_sim.constants import C_SOUND_M_S, F0_HZ, SCAN_PLANE_X_M
+from leak_sim.coords import leak_world_m
 from leak_sim.rng import SeededRNG
 
 
@@ -120,6 +121,37 @@ def test_clean_suppresses_sidelobes():
     clean = bf.beamform(snapshots=x, source_xyz=src.position_m)
     assert clean.msr_db >= dr.msr_db - 0.2
     assert clean.loc_error_mm <= 15.0
+
+
+def test_scan_grid_lies_on_can_surface():
+    grid = build_scan_grid(17)
+    assert np.allclose(grid.xyz_m[:, :, 0], SCAN_PLANE_X_M)
+    assert abs(SCAN_PLANE_X_M - 0.0225) < 1e-12
+
+
+def test_heatmap_peak_aligns_with_front_pinhole_marker():
+    bf, array = _engine("dr")
+    cell_y = abs(bf.grid.y_m[1] - bf.grid.y_m[0])
+    cell_z = abs(bf.grid.z_m[1] - bf.grid.z_m[0])
+    for y_m, z_m in ((0.100, 0.067), (0.160, 0.067), (0.070, 0.145), (0.160, 0.030)):
+        pos = leak_world_m(0.0, y_m, z_m, 0.0)
+        src = LeakSource(pos, 86.0, np.array([1.0, 0.0, 0.0]))
+        x = _snap([src], array, snr_db=40.0)
+        result = bf.beamform(snapshots=x, source_xyz=src.position_m)
+        # Camera overlay draws the pinhole at its true (Y, Z); peak must match within one cell.
+        assert abs(result.peak_y_m - pos[1]) <= cell_y + 1e-9
+        assert abs(result.peak_z_m - pos[2]) <= cell_z + 1e-9
+        assert result.loc_error_mm <= 1000.0 * max(cell_y, cell_z) + 1e-6
+        assert 80.0 <= result.max_db <= 90.0
+
+
+def test_source_referred_db_tracks_nominal_leak_level():
+    bf, array = _engine("dr")
+    pos = leak_world_m(0.0, 0.100, 0.067, 0.0)
+    src = LeakSource(pos, 86.0, np.array([1.0, 0.0, 0.0]))
+    x = _snap([src], array, snr_db=40.0)
+    result = bf.beamform(snapshots=x, source_xyz=src.position_m)
+    assert abs(result.max_db - 86.0) <= 3.0
 
 
 def test_diagonal_removal_zeros_diagonal():

@@ -369,7 +369,9 @@ class Simulation:
         # Prefer the belt-line peak when it is stronger than the plane sidelobe
         # floor; otherwise fall back to the published map peak.
         if belt_db >= result.max_db - 1.0:
-            peak_db, peak_y, peak_z = belt_db, belt_y, belt_z
+            # Belt scan refines Y for association; keep the 2D map Z so valve/bottom
+            # pinholes are not forced back to the 67 mm mid-body height.
+            peak_db, peak_y, peak_z = belt_db, belt_y, result.peak_z_m
         else:
             peak_db, peak_y, peak_z = result.max_db, result.peak_y_m, result.peak_z_m
         self.control.associate_and_confirm(

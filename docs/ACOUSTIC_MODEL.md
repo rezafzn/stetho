@@ -24,6 +24,7 @@ SI units in the engine: metres, seconds, hertz, pascals. UI may display millimet
 | `α` | 1.3 dB/m default | `AGENT.md` range 1.2–1.5 dB/m at 40 kHz, 20 °C, 50% RH |
 | Reference pressure | 20 µPa | SPL convention |
 | CAD stand-off | 0.335 m | array X = 335 mm to belt centreline X = 0 |
+| Scan-plane stand-off | 0.3125 m | array X = 335 mm to can surface X = +22.5 mm |
 | Aperture `D` | 0.1486 m | `2 * r_max` of the 64 CAD ports |
 | `d_min` | 13.287 mm | CAD port spacing |
 
