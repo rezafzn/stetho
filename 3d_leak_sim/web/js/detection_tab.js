@@ -57,36 +57,36 @@ export class DetectionTab {
     this.root.innerHTML = `
       <div class="detect-layout">
         <aside class="detect-side">
-          <div class="detect-side-head">
-            <span class="detect-menu" aria-hidden="true">☰</span>
-            <div>
+          <div class="detect-side-top">
+            <div class="detect-side-head">
               <div class="detect-brand">Stetho</div>
               <div class="detect-brand-sub">Detection tool</div>
             </div>
+            <div class="detect-subtabs" role="tablist" aria-label="Detection inspector">
+              <button type="button" class="detect-subtab active" data-side="object" role="tab" aria-selected="true">
+                <svg class="tab-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35">
+                  <ellipse cx="8" cy="3.75" rx="4.5" ry="1.75" />
+                  <path d="M3.5 3.75v8.5c0 .97 2.01 1.75 4.5 1.75s4.5-.78 4.5-1.75v-8.5" />
+                </svg>
+                <span class="tab-label">Object</span>
+              </button>
+              <button type="button" class="detect-subtab" data-side="sensor" role="tab" aria-selected="false">
+                <svg class="tab-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="currentColor">
+                  <circle cx="8" cy="8" r="1.4" />
+                  <circle cx="8" cy="3.5" r="1.05" />
+                  <circle cx="8" cy="12.5" r="1.05" />
+                  <circle cx="3.5" cy="8" r="1.05" />
+                  <circle cx="12.5" cy="8" r="1.05" />
+                  <circle cx="4.8" cy="4.8" r="0.95" />
+                  <circle cx="11.2" cy="4.8" r="0.95" />
+                  <circle cx="4.8" cy="11.2" r="0.95" />
+                  <circle cx="11.2" cy="11.2" r="0.95" />
+                </svg>
+                <span class="tab-label">Sensor</span>
+              </button>
+            </div>
           </div>
-          <div class="detect-subtabs" role="tablist" aria-label="Detection inspector">
-            <button type="button" class="detect-subtab active" data-side="object" role="tab" aria-selected="true">
-              <svg class="tab-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35">
-                <ellipse cx="8" cy="3.75" rx="4.5" ry="1.75" />
-                <path d="M3.5 3.75v8.5c0 .97 2.01 1.75 4.5 1.75s4.5-.78 4.5-1.75v-8.5" />
-              </svg>
-              <span class="tab-label">Object</span>
-            </button>
-            <button type="button" class="detect-subtab" data-side="sensor" role="tab" aria-selected="false">
-              <svg class="tab-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="currentColor">
-                <circle cx="8" cy="8" r="1.4" />
-                <circle cx="8" cy="3.5" r="1.05" />
-                <circle cx="8" cy="12.5" r="1.05" />
-                <circle cx="3.5" cy="8" r="1.05" />
-                <circle cx="12.5" cy="8" r="1.05" />
-                <circle cx="4.8" cy="4.8" r="0.95" />
-                <circle cx="11.2" cy="4.8" r="0.95" />
-                <circle cx="4.8" cy="11.2" r="0.95" />
-                <circle cx="11.2" cy="11.2" r="0.95" />
-              </svg>
-              <span class="tab-label">Sensor</span>
-            </button>
-          </div>
+          <div class="detect-side-body">
           <div id="t2-object-card" class="detect-status-card">
             <div class="detect-kv"><span>Can ID</span><b id="t2-can-id" class="mono">—</b></div>
             <div class="detect-kv"><span>Status</span><b id="t2-can-status" class="mono">—</b></div>
@@ -166,6 +166,7 @@ export class DetectionTab {
                 </label>
               </div>
             </div>
+          </div>
           </div>
         </aside>
 
@@ -430,7 +431,7 @@ export class DetectionTab {
     const rect = wrap.getBoundingClientRect();
     const left = 48;
     const right = 156;
-    const top = 10;
+    const top = 12;
     const bottom = 108;
     const cbar = 16;
     const gap = 8;
