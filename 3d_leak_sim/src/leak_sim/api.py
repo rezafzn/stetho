@@ -30,7 +30,7 @@ class EngineHost:
         self.sim.reset()
         self.lock = asyncio.Lock()
         self.clients: set[WebSocket] = set()
-        self._log_cursor = 0
+        self._log_seq = self.sim.control.log_seq
         self._task: asyncio.Task | None = None
 
     async def start_loop(self) -> None:
@@ -53,8 +53,8 @@ class EngineHost:
                 if self.sim.running and not self.sim.paused:
                     self.sim.step_publish()
                 snapshot = self.sim.snapshot()
-                logs = self.sim.drain_logs(self._log_cursor)
-                self._log_cursor = len(self.sim.control.state.logs)
+                logs = self.sim.drain_logs(self._log_seq)
+                self._log_seq = self.sim.control.log_seq
             await self._broadcast(snapshot)
             for log in logs:
                 await self._broadcast(log)
@@ -78,7 +78,8 @@ class EngineHost:
             sim.pause()
         elif cmd == "reset":
             sim.reset()
-            self._log_cursor = 0
+        elif cmd == "clear_log":
+            sim.clear_log()
         elif cmd == "step":
             sim.step_once()
         elif cmd == "inject_leak":
@@ -153,6 +154,16 @@ def create_app(cfg: SimConfig | None = None, host: EngineHost | None = None) -> 
     async def snapshot() -> dict:
         async with engine.lock:
             return engine.sim.snapshot()
+
+    @app.get("/api/logs")
+    async def logs() -> dict:
+        async with engine.lock:
+            return {
+                "ok": True,
+                "log_seq": engine.sim.control.log_seq,
+                "log_generation": engine.sim.control.log_generation,
+                "system_log": engine.sim.system_log(),
+            }
 
     @app.websocket("/ws/state")
     async def ws_state(ws: WebSocket) -> None:

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from leak_sim.config import SimConfig
 from leak_sim.constants import D_KICK_M, Y_KICK_M, Y_WINDOW_ENTER_M, Y_WINDOW_EXIT_M
+from leak_sim.coords import world_to_array_uv_m
 from leak_sim.kinematics import (
     CAN_EXITED,
     CAN_IN_WINDOW,
@@ -18,6 +19,7 @@ from leak_sim.kinematics import (
     Can,
     LineKinematics,
 )
+from leak_sim.telemetry import LOG_RING_MAX, classify_log_category, wall_stamp
 
 
 LINE_IDLE = "IDLE"
@@ -29,8 +31,12 @@ LINE_FAULT = "FAULT"
 
 @dataclass
 class LogEvent:
+    id: int
+    generation: int
     t_sim_s: float
+    t_wall: str
     level: str
+    category: str
     message: str
 
 
@@ -49,16 +55,34 @@ class Controller:
     def __init__(self, cfg: SimConfig) -> None:
         self.cfg = cfg
         self.state = ControlState(requested_speed_m_s=cfg.v_belt_m_s)
+        self.log_seq = 0
+        self.log_generation = 0
 
     def reset(self) -> None:
         requested = self.state.requested_speed_m_s
+        self.log_generation += 1
         self.state = ControlState(requested_speed_m_s=requested)
         self.log(0.0, "info", "RESET counters cleared, rod retracted")
 
-    def log(self, t_sim: float, level: str, message: str) -> None:
-        self.state.logs.append(LogEvent(t_sim, level, message))
-        if len(self.state.logs) > 500:
-            self.state.logs = self.state.logs[-500:]
+    def clear_logs(self, t_sim: float) -> None:
+        self.log_generation += 1
+        self.state.logs = []
+        self.log(t_sim, "info", "INFO system log cleared")
+
+    def log(self, t_sim: float, level: str, message: str, category: str | None = None) -> None:
+        self.log_seq += 1
+        event = LogEvent(
+            id=self.log_seq,
+            generation=self.log_generation,
+            t_sim_s=float(t_sim),
+            t_wall=wall_stamp(),
+            level=level,
+            category=category or classify_log_category(message),
+            message=message,
+        )
+        self.state.logs.append(event)
+        if len(self.state.logs) > LOG_RING_MAX:
+            self.state.logs = self.state.logs[-LOG_RING_MAX:]
 
     def t_available_s(self, v: float | None = None) -> float:
         speed = self.cfg.v_belt_m_s if v is None else v
@@ -113,7 +137,13 @@ class Controller:
                 self.log(t_sim, "info", f"WINDOW enter can_id={can.can_id} Y={can.y_m*1000:.1f} mm")
             elif can.state == CAN_IN_WINDOW and can.y_m < Y_WINDOW_EXIT_M:
                 can.state = CAN_PASS
-                self.log(t_sim, "info", f"PASS can_id={can.can_id} peak={can.peak_db}")
+                peak = "—" if can.peak_db is None else f"{can.peak_db:.1f}"
+                self.log(
+                    t_sim,
+                    "info",
+                    f"PASS can_id={can.can_id} peak={peak} dB",
+                    category="PASS",
+                )
 
     def associate_and_confirm(
         self,
@@ -154,10 +184,15 @@ class Controller:
                 can.y_detect_m = can.y_m
                 self.state.leak_count += 1
                 self._schedule_fire(can, t_sim)
+                peak_u, peak_v = world_to_array_uv_m((0.0, peak_y_m, peak_z_m))
                 self.log(
                     t_sim,
                     "info",
-                    f"LEAK can_id={can.can_id} peak={peak_db:.1f} dB Y={can.y_m*1000:.0f} mm",
+                    (
+                        f"LEAK DETECTED can_id={can.can_id} peak={peak_db:.1f} dB "
+                        f"Y={can.y_m*1000:.0f} mm U={peak_u*1000:.1f} mm V={peak_v*1000:.1f} mm"
+                    ),
+                    category="LEAK",
                 )
 
     def _schedule_fire(self, can: Can, t_sim: float) -> None:
@@ -198,7 +233,12 @@ class Controller:
             kin.command_fire(t_sim, can.can_id)
             can.fired = True
             can.state = CAN_REJECTING
-            self.log(t_sim, "info", f"FIRE can_id={can.can_id} Y={can.y_m*1000:.1f} mm")
+            self.log(
+                t_sim,
+                "info",
+                f"FIRE PNEUMATIC KICK TRIGGERED can_id={can.can_id} Y={can.y_m*1000:.1f} mm",
+                category="KICK",
+            )
 
     def update_outcomes(self, kin: LineKinematics, t_sim: float) -> None:
         for can in kin.cans:

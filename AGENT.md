@@ -6,8 +6,8 @@ This document provides context, engineering constraints, and coding conventions 
 
 This repository is a **Model-Based Design (MBD)** simulation suite for **Acoustic Beamforming** and **Can Leak Detection**.
 
-* **Current State:** 2D/XZ Acoustic Beamforming Simulator (`acoustic_beamforming_sim.html`) plus the Stetho 3D can-leak engine and Tab 1 viewport in `3d_leak_sim/`.
-* **Next Phase:** Tab 2 Stetho Detection UI (heatmap, profile cuts, Object/Sensor sidebar, System Log) on the existing WebSocket contract.
+* **Current State:** 2D/XZ Acoustic Beamforming Simulator (`acoustic_beamforming_sim.html`) plus the Stetho 3D can-leak engine, Tab 1 viewport, and Tab 2 Detection UI in `3d_leak_sim/`.
+* **Next Phase:** Orange Pi 5 / SonicCam-64 edge backend speaking the same Tab 2 WebSocket contract.
 
 ## 2. Repository Map
 
@@ -17,7 +17,7 @@ This repository is a **Model-Based Design (MBD)** simulation suite for **Acousti
 ├── README.md                       # Project overview, equations, and MBD roadmap
 ├── AGENT.md                        # AI agent instructions (this file)
 ├── docs/                           # MBD planning documents
-└── 3d_leak_sim/                    # 3D engine, FastAPI shell, Tab 1 Three.js viewport
+└── 3d_leak_sim/                    # 3D engine, FastAPI shell, Tab 1 viewport, Tab 2 detection UI
 ```
 
 ## 3. Coding Conventions & Architecture

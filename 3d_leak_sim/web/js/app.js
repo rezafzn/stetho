@@ -1,9 +1,11 @@
 import { StethoClient } from "./client.js";
 import { LeakViewport } from "./viewport.js";
+import { DetectionTab } from "./detection_tab.js";
 
 const client = new StethoClient();
 const canvas = document.getElementById("viewport");
 const view = new LeakViewport(canvas);
+const detect = new DetectionTab(document.getElementById("tab2-root"), client);
 
 const $ = (id) => document.getElementById(id);
 
@@ -21,6 +23,7 @@ function setTab(name) {
   $("tab-sim").classList.toggle("active", name === "sim");
   $("tab-detect").classList.toggle("active", name === "detect");
   if (name === "sim") view.resize();
+  if (name === "detect") detect.onShow();
 }
 
 document.querySelectorAll(".tab").forEach((btn) => {
@@ -108,6 +111,22 @@ function applyConfigToUi(cfg) {
   $("auto-spawn").checked = !!cfg.continuous_spawn;
 }
 
+function syncTab1FromState(st) {
+  if (!st) return;
+  const th = $("sl-th");
+  if (document.activeElement !== th && st.acoustic?.threshold_db != null) {
+    th.value = st.acoustic.threshold_db;
+    $("val-th").textContent = `${fmt(st.acoustic.threshold_db, 1)} dB`;
+  }
+  const algo = $("sel-algo");
+  if (document.activeElement !== algo && st.acoustic?.algorithm) algo.value = st.acoustic.algorithm;
+  const speed = $("sl-speed");
+  if (document.activeElement !== speed && st.belt?.v_belt_m_s != null) {
+    speed.value = st.belt.v_belt_m_s;
+    $("val-speed").textContent = `${fmt(st.belt.v_belt_m_s, 2)} m/s`;
+  }
+}
+
 function updateChrome(c) {
   const pill = $("conn-pill");
   pill.textContent = c.connected ? "live" : "offline";
@@ -119,13 +138,6 @@ function updateChrome(c) {
   const run = $("run-pill");
   run.textContent = line;
   run.className = `pill ${line === "BUDGET_OPEN" ? "warn" : line === "FAULT" ? "bad" : ""}`;
-
-  $("t2-ws").textContent = c.connected ? "connected" : "disconnected";
-  $("t2-mode").textContent = st?.mode || "—";
-  $("t2-seq").textContent = st?.seq ?? "—";
-  $("t2-line").textContent = line;
-  $("t2-hz").textContent = `${c.streamHz || 0} Hz`;
-  $("t2-peak").textContent = st?.acoustic?.max_db == null ? "—" : `${fmt(st.acoustic.max_db, 1)} dB`;
 }
 
 function updateTelemetry(st) {
@@ -152,6 +164,8 @@ function updateTelemetry(st) {
 client.onState((c) => {
   updateChrome(c);
   updateTelemetry(c.state);
+  syncTab1FromState(c.state);
+  detect.update(c);
 });
 
 let last = performance.now();
@@ -181,5 +195,4 @@ async function boot() {
 
 boot();
 
-// Phase 3 mount: shared client + Tab 2 root stay addressable.
-window.Stetho = { client, view, tab2Root: document.getElementById("tab2-root") };
+window.Stetho = { client, view, detect, tab2Root: document.getElementById("tab2-root") };
