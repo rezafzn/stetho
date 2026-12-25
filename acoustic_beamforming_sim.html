@@ -166,23 +166,26 @@
         .tabs {
             display: flex;
             align-items: flex-end;
-            gap: 0;
+            gap: 10px;
             align-self: end;
             justify-self: center;
-            padding: 0 10px;
+            padding: 0 12px;
         }
 
         .tab {
             position: relative;
+            z-index: 1;
+            isolation: isolate;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
-            min-width: 138px;
-            height: 34px;
-            padding: 0 16px;
+            min-width: 148px;
+            height: 36px;
+            padding: 0 18px;
             background: transparent;
             border: none;
-            border-radius: 9px 9px 0 0;
+            border-radius: 10px 10px 0 0;
             color: var(--text-secondary);
             font-family: var(--font-sans);
             font-size: 12.5px;
@@ -203,9 +206,9 @@
         .tab + .tab::before {
             content: "";
             position: absolute;
-            left: 0;
-            top: 9px;
-            bottom: 9px;
+            left: -5.5px;
+            top: 10px;
+            bottom: 10px;
             width: 1px;
             background: var(--border-tab-sep);
             pointer-events: none;
@@ -226,20 +229,11 @@
         .tab:not(.active):hover::after {
             content: "";
             position: absolute;
-            inset: 4px 4px 5px;
-            border-radius: 7px;
+            inset: 5px 0;
+            border-radius: 8px;
             background: var(--bg-hover-ghost);
             z-index: -1;
             pointer-events: none;
-        }
-
-        /* Keep hover pill clear of adjacent active tab's concave bottom fillet */
-        .tab:not(.active):has(+ .tab.active):hover::after {
-            right: 11px;
-        }
-
-        .tab.active + .tab:not(.active):hover::after {
-            left: 11px;
         }
 
         .tab.active {
@@ -269,12 +263,12 @@
             left: -10px;
             right: auto;
             top: auto;
-            background: radial-gradient(circle at 0 0, transparent 9.5px, var(--bg-surface) 10px);
+            background: radial-gradient(circle at 0 0, transparent 9.75px, var(--bg-surface) 10.25px);
         }
 
         .tab.active::after {
             right: -10px;
-            background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--bg-surface) 10px);
+            background: radial-gradient(circle at 100% 0, transparent 9.75px, var(--bg-surface) 10.25px);
         }
 
         .tab:focus-visible {
@@ -1292,6 +1286,51 @@
             flex-shrink: 0;
         }
 
+        .array-zoom-controls {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 4;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 2px;
+            background: rgba(12, 12, 12, 0.88);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-sm);
+            backdrop-filter: blur(6px);
+        }
+
+        .array-zoom-btn {
+            min-width: 24px;
+            height: 22px;
+            padding: 0 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: 0;
+            border-radius: 4px;
+            color: var(--text-secondary);
+            font-family: var(--font-mono, 'JetBrains Mono', monospace);
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+            line-height: 1;
+            transition: background 0.12s ease, color 0.12s ease;
+        }
+
+        .array-zoom-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+        }
+
+        .array-zoom-readout {
+            min-width: 42px;
+            font-size: 10.5px;
+            color: var(--text-primary);
+        }
+
         .caliper-strip {
             min-height: 34px;
             padding: 8px 11px;
@@ -1677,7 +1716,7 @@
             <!-- Chrome-style workspace tabs (DESIGN.md 5.1) -->
             <nav class="tabs" role="tablist" aria-label="Workspace views">
                 <button class="tab active" type="button" role="tab" id="tabBtnCamera" data-tab="camera"
-                    aria-selected="true" title="3-column Sound Camera map, profiles, and telemetry view">
+                    aria-selected="true" title="Sound map, profiles & telemetry">
                     <svg class="tab-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
                         stroke-width="1.5" aria-hidden="true">
                         <circle cx="8" cy="8" r="5.5" />
@@ -1687,7 +1726,7 @@
                     <span>Sound Camera</span>
                 </button>
                 <button class="tab" type="button" role="tab" id="tabBtnArray" data-tab="array"
-                    aria-selected="false" title="Dedicated full-width Array Geometry & Co-array workspace">
+                    aria-selected="false" title="Full-width array & co-array view">
                     <svg class="tab-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
                         stroke-width="1.5" aria-hidden="true">
                         <circle cx="8" cy="8" r="1.4" />
@@ -2094,12 +2133,21 @@
                             <input type="checkbox" id="chkApertureD" checked />
                             Aperture D
                         </label>
+                        <label class="check-inline" title="Render true-scale SPH0641LU4H-1 package footprints (3.50×2.65 mm), keepout envelope, pins, and acoustic port to visually verify clearance">
+                            <input type="checkbox" id="chkMicFootprint" />
+                            Footprint
+                        </label>
                         <span class="hint-text" id="denseHint">Hover mic for local distances</span>
                     </div>
                 </div>
 
                 <div class="array-canvas-box">
                     <canvas id="arrayCanvas" class="fill-canvas"></canvas>
+                    <div class="array-zoom-controls" aria-label="Array zoom controls">
+                        <button class="array-zoom-btn" type="button" data-array-zoom="out" title="Zoom out (scroll down)">−</button>
+                        <button class="array-zoom-btn array-zoom-readout" type="button" data-array-zoom="reset" id="arrayZoomLevel" title="Reset zoom and pan (double-click canvas)">100%</button>
+                        <button class="array-zoom-btn" type="button" data-array-zoom="in" title="Zoom in (scroll up)">+</button>
+                    </div>
                 </div>
 
                 <div class="inspector-meta">
@@ -2157,8 +2205,13 @@
                 <button class="btn btn-sm" id="btnCloseArrayModal">Close</button>
             </div>
             <div class="modal-body">
-                <div class="modal-array-canvas-box">
+                <div class="modal-array-canvas-box" style="position: relative;">
                     <canvas id="arrayModalCanvas" class="fill-canvas"></canvas>
+                    <div class="array-zoom-controls" aria-label="Array modal zoom controls">
+                        <button class="array-zoom-btn" type="button" data-array-zoom="out" title="Zoom out (scroll down)">−</button>
+                        <button class="array-zoom-btn array-zoom-readout" type="button" data-array-zoom="reset" id="modalArrayZoomLevel" title="Reset zoom and pan (double-click canvas)">100%</button>
+                        <button class="array-zoom-btn" type="button" data-array-zoom="in" title="Zoom in (scroll up)">+</button>
+                    </div>
                 </div>
                 <div class="caliper-strip" id="modalCaliperStrip">
                     <span>Click a mic to pin reference A, hover B to measure</span>
@@ -2393,6 +2446,10 @@
                 distMode: 'nearest',   // 'nearest' | 'links' | 'measure' | 'off'
                 showMicIds: true,
                 showApertureD: true,
+                showMicFootprint: false,
+                arrayZoom: 1,
+                arrayPanX: 0,
+                arrayPanY: 0,
 
                 sources: [{ x: 0.0, y: 0.0, relDb: 0.0 }],
                 sliceX: 0.0,
@@ -3697,15 +3754,175 @@
                 ctx.restore();
             }
 
+            // SPH0641LU4H-1 mechanical spec constants (datasheet §8, in meters)
+            const SPH_AP_D_M = 0.000325;        // Acoustic port Ø0.325 mm
+            const SPH_RING_OD_M = 0.001625;     // Port seal ring OD Ø1.625 mm
+            const SPH_RING_ID_M = 0.001025;     // Port seal ring ID Ø1.025 mm
+            const SPH_AP_EDGE_M = 0.001040;     // Port center distance from L-end edge
+            const SPH_PAD_LEN_M = 0.000522;     // Pad extent along L axis
+            const SPH_PAD_WID_M = 0.000725;     // Pad extent along W axis
+            const SPH_PAD_INSET_M = 0.000125;   // Pad inset from package edges
+            const SPH_PAD_ROW_GAP_M = 0.000300; // Gap between pad rows (5/1 vs 4/2)
+
+            function drawSph0641Footprint(ctx, mx, my, scale, isCollision, isActive) {
+                const pkgW = MIC_PKG_W_M * scale; // L = 3.50 mm along X
+                const pkgH = MIC_PKG_H_M * scale; // W = 2.65 mm along Y
+                const koW = (MIC_PKG_W_M + 2 * MIC_KEEPOUT_M) * scale;
+                const koH = (MIC_PKG_H_M + 2 * MIC_KEEPOUT_M) * scale;
+                const portR = 0.5 * MIC_PORT_D_M * scale;
+
+                ctx.save();
+
+                // Baffle Ø3.20 mm acoustic port keepout ring (when large enough to read)
+                if (portR >= 4) {
+                    ctx.strokeStyle = isCollision ? 'rgba(240, 90, 95, 0.55)' : 'rgba(229, 169, 60, 0.28)';
+                    ctx.lineWidth = 0.9;
+                    ctx.setLineDash([2.5, 2.5]);
+                    ctx.beginPath();
+                    ctx.arc(mx, my, portR, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                // Package + 0.40 mm keepout envelope (exact box used by boxesOverlap)
+                if (koW >= 3) {
+                    ctx.fillStyle = isCollision ? 'rgba(240, 90, 95, 0.22)' : 'rgba(255, 255, 255, 0.03)';
+                    ctx.strokeStyle = isCollision ? 'rgba(240, 90, 95, 0.9)' : 'rgba(176, 176, 176, 0.35)';
+                    ctx.lineWidth = isCollision ? 1.2 : 0.8;
+                    ctx.setLineDash([2, 2]);
+                    ctx.fillRect(mx - koW / 2, my - koH / 2, koW, koH);
+                    ctx.strokeRect(mx - koW / 2, my - koH / 2, koW, koH);
+                    ctx.setLineDash([]);
+                }
+
+                // Actual SPH0641LU4H-1 package body (3.50 × 2.65 mm)
+                const drawW = Math.max(pkgW, 2);
+                const drawH = Math.max(pkgH, 2);
+                ctx.fillStyle = isCollision ? 'rgba(120, 28, 32, 0.88)' : (isActive ? '#343842' : '#1e2128');
+                ctx.strokeStyle = isCollision ? '#f05a5f' : (isActive ? '#ffffff' : '#c8cdd5');
+                ctx.lineWidth = isActive ? 1.3 : 1;
+                ctx.fillRect(mx - drawW / 2, my - drawH / 2, drawW, drawH);
+                ctx.strokeRect(mx - drawW / 2, my - drawH / 2, drawW, drawH);
+
+                // Inner datasheet details (pins + sealing ring + AP hole) when zoomed in enough
+                if (pkgW >= 12) {
+                    const left = mx - pkgW / 2;
+                    const top = my - pkgH / 2;
+
+                    // 4× LGA signal/power pads (pins 1, 2, 4, 5) at the -X end (rotated to match horizontal L×W)
+                    const padW = SPH_PAD_LEN_M * scale;
+                    const padH = SPH_PAD_WID_M * scale;
+                    const inset = SPH_PAD_INSET_M * scale;
+                    const rowGap = SPH_PAD_ROW_GAP_M * scale;
+                    const xCol1 = left + inset;
+                    const xCol2 = xCol1 + padW + rowGap;
+                    const yTopPad = top + inset;
+                    const yBotPad = top + pkgH - inset - padH;
+
+                    ctx.fillStyle = isCollision ? 'rgba(240, 120, 124, 0.55)' : 'rgba(218, 178, 92, 0.65)';
+                    ctx.fillRect(xCol1, yTopPad, padW, padH); // Pin 5 (VDD)
+                    ctx.fillRect(xCol1, yBotPad, padW, padH); // Pin 1 (DATA)
+                    ctx.fillRect(xCol2, yTopPad, padW, padH); // Pin 4 (CLK)
+                    ctx.fillRect(xCol2, yBotPad, padW, padH); // Pin 2 (SEL)
+
+                    // Pin 1 marker dot near corner
+                    if (pkgW >= 22) {
+                        ctx.fillStyle = '#f4f4f4';
+                        ctx.beginPath();
+                        ctx.arc(xCol1 + padW * 0.25, yBotPad + padH + inset * 0.35, Math.max(1, 0.08e-3 * scale), 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Acoustic port sealing ring (OD Ø1.625 / ID Ø1.025) at +X end (1.040 mm from edge)
+                    const apX = mx + (0.5 * MIC_PKG_W_M - SPH_AP_EDGE_M) * scale;
+                    const apY = my;
+                    const odR = 0.5 * SPH_RING_OD_M * scale;
+                    const idR = 0.5 * SPH_RING_ID_M * scale;
+                    const apR = Math.max(1, 0.5 * SPH_AP_D_M * scale);
+
+                    ctx.strokeStyle = isCollision ? 'rgba(240, 120, 124, 0.7)' : 'rgba(218, 178, 92, 0.6)';
+                    ctx.lineWidth = Math.max(1, odR - idR);
+                    ctx.beginPath();
+                    ctx.arc(apX, apY, (odR + idR) / 2, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    // Acoustic port hole (Ø0.325 mm)
+                    ctx.fillStyle = '#090a0c';
+                    ctx.strokeStyle = isCollision ? '#f05a5f' : '#e5a93c';
+                    ctx.lineWidth = 0.8;
+                    ctx.beginPath();
+                    ctx.arc(apX, apY, apR, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            const ARRAY_ZOOM_MIN = 0.5;
+            const ARRAY_ZOOM_MAX = 10;
+
             function getArrayTransform(w, h, isCoarray) {
                 const padL = 46, padR = 16, padT = 18, padB = 28;
                 const pw = w - padL - padR;
                 const ph = h - padT - padB;
-                const cx = padL + pw / 2;
-                const cy = padT + ph / 2;
+                const baseCx = padL + pw / 2;
+                const baseCy = padT + ph / 2;
                 const maxSpan = isCoarray ? state.D * 1.12 : state.D * 0.62;
-                const scale = Math.min(pw, ph) / (2 * Math.max(maxSpan, 0.05));
-                return { padL, padR, padT, padB, pw, ph, cx, cy, scale, maxSpan };
+                const baseScale = Math.min(pw, ph) / (2 * Math.max(maxSpan, 0.05));
+                const scale = baseScale * state.arrayZoom;
+                const cx = baseCx - state.arrayPanX * scale;
+                const cy = baseCy + state.arrayPanY * scale;
+                return { padL, padR, padT, padB, pw, ph, baseCx, baseCy, cx, cy, baseScale, scale, maxSpan };
+            }
+
+            function niceTickStep(target) {
+                const safe = Math.max(target, 1e-5);
+                const exp = Math.floor(Math.log10(safe));
+                const frac = safe / Math.pow(10, exp);
+                const nice = frac <= 1.5 ? 1 : (frac <= 3 ? 2 : (frac <= 7 ? 5 : 10));
+                return nice * Math.pow(10, exp);
+            }
+
+            function syncArrayZoomUI() {
+                const pct = `${Math.round(state.arrayZoom * 100)}%`;
+                const el1 = document.getElementById('arrayZoomLevel');
+                const el2 = document.getElementById('modalArrayZoomLevel');
+                if (el1) el1.textContent = pct;
+                if (el2) el2.textContent = pct;
+            }
+
+            function renderArrayViews() {
+                syncArrayZoomUI();
+                renderArrayInspector('arrayCanvas');
+                if (document.getElementById('arrayModal').classList.contains('open')) {
+                    renderArrayInspector('arrayModalCanvas');
+                }
+            }
+
+            function setArrayZoom(nextZoom, anchorPx = null, anchorPy = null, canvasRect = null) {
+                const clamped = Math.max(ARRAY_ZOOM_MIN, Math.min(ARRAY_ZOOM_MAX, nextZoom));
+                if (Math.abs(clamped - state.arrayZoom) < 1e-4) return;
+                if (anchorPx !== null && anchorPy !== null && canvasRect) {
+                    const isCoarray = state.arrayView === 'coarray';
+                    const before = getArrayTransform(canvasRect.width, canvasRect.height, isCoarray);
+                    const wx = (anchorPx - before.cx) / before.scale;
+                    const wy = (before.cy - anchorPy) / before.scale;
+                    state.arrayZoom = clamped;
+                    const newScale = before.baseScale * state.arrayZoom;
+                    state.arrayPanX = wx - (anchorPx - before.baseCx) / newScale;
+                    state.arrayPanY = wy - (before.baseCy - anchorPy) / newScale;
+                } else {
+                    state.arrayZoom = clamped;
+                }
+                renderArrayViews();
+            }
+
+            function resetArrayZoom() {
+                state.arrayZoom = 1;
+                state.arrayPanX = 0;
+                state.arrayPanY = 0;
+                renderArrayViews();
             }
 
             function renderArrayInspector(canvasId) {
@@ -3721,36 +3938,76 @@
                 const xToPx = x => cx + x * scale;
                 const yToPx = y => cy - y * scale;
 
-                // Calibrated background grid & ruler ticks
+                // Axis ticks computed dynamically from the visible span
+                const minWorldX = (padL - cx) / scale;
+                const maxWorldX = (padL + pw - cx) / scale;
+                const minWorldY = (cy - (padT + ph)) / scale;
+                const maxWorldY = (cy - padT) / scale;
+                const spanX = Math.max(maxWorldX - minWorldX, 1e-4);
+                const spanY = Math.max(maxWorldY - minWorldY, 1e-4);
+                const tickStep = niceTickStep(Math.max(spanX, spanY) / 4.5);
+                const useMm = tickStep < 0.05 || state.D < 0.25;
+                const fmtTick = val => {
+                    if (Math.abs(val) < tickStep * 1e-4) return '0';
+                    if (useMm) {
+                        const mm = val * 1000;
+                        return `${Math.abs(mm) < 10 && Math.abs(mm - Math.round(mm)) > 0.05 ? mm.toFixed(1) : mm.toFixed(0)}mm`;
+                    }
+                    const cm = val * 100;
+                    return `${Math.abs(cm - Math.round(cm)) > 0.05 ? cm.toFixed(1) : cm.toFixed(0)}cm`;
+                };
+
+                // Calibrated background grid & origin axes (clipped to plot box)
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(padL, padT, pw, ph);
+                ctx.clip();
+
                 ctx.strokeStyle = 'rgba(255,255,255,0.06)';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
-                ctx.moveTo(padL, cy); ctx.lineTo(padL + pw, cy);
-                ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ph);
+                if (cy >= padT && cy <= padT + ph) {
+                    ctx.moveTo(padL, cy); ctx.lineTo(padL + pw, cy);
+                }
+                if (cx >= padL && cx <= padL + pw) {
+                    ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ph);
+                }
                 ctx.stroke();
+
+                ctx.restore();
 
                 ctx.strokeStyle = 'rgba(255,255,255,0.08)';
                 ctx.strokeRect(padL, padT, pw, ph);
 
-                // Axis ticks in cm or mm
-                const tickStep = isCoarray ? state.D * 0.5 : state.D * 0.25;
                 ctx.fillStyle = '#9e9e9e';
                 ctx.font = '400 10px Inter, sans-serif';
                 ctx.textBaseline = 'alphabetic';
-                for (const mult of [-2, -1, 0, 1, 2]) {
-                    const val = mult * tickStep;
+                const iMinX = Math.ceil(minWorldX / tickStep);
+                const iMaxX = Math.floor(maxWorldX / tickStep);
+                for (let k = iMinX; k <= iMaxX; k++) {
+                    const val = k * tickStep;
                     const tx = xToPx(val);
-                    const ty = yToPx(val);
-                    const lbl = Math.abs(val) < 1e-6 ? '0' : (state.D < 0.25 ? `${(val * 1000).toFixed(0)}mm` : `${(val * 100).toFixed(0)}cm`);
-                    if (tx >= padL + 8 && tx <= padL + pw - 8) {
+                    if (tx >= padL + 10 && tx <= padL + pw - 10) {
                         ctx.textAlign = 'center';
-                        ctx.fillText(lbl, tx, padT + ph + 15);
-                    }
-                    if (ty >= padT + 8 && ty <= padT + ph - 8) {
-                        ctx.textAlign = 'right';
-                        ctx.fillText(lbl, padL - 5, ty + 3);
+                        ctx.fillText(fmtTick(val), tx, padT + ph + 15);
                     }
                 }
+                const iMinY = Math.ceil(minWorldY / tickStep);
+                const iMaxY = Math.floor(maxWorldY / tickStep);
+                for (let k = iMinY; k <= iMaxY; k++) {
+                    const val = k * tickStep;
+                    const ty = yToPx(val);
+                    if (ty >= padT + 8 && ty <= padT + ph - 8) {
+                        ctx.textAlign = 'right';
+                        ctx.fillText(fmtTick(val), padL - 5, ty + 3);
+                    }
+                }
+
+                // Clip plot contents to inner box so zoomed views stay crisp
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(padL, padT, pw, ph);
+                ctx.clip();
 
                 if (isCoarray) {
                     // Concentric distance rings
@@ -3769,7 +4026,7 @@
 
                     // Spatial aliasing threshold ring (lambda / 2)
                     const rHalfPx = metrics.halfLambda * scale;
-                    if (rHalfPx > 4 && rHalfPx < Math.min(pw, ph) * 0.52) {
+                    if (rHalfPx > 4 && rHalfPx < Math.max(pw, ph) * 2) {
                         ctx.strokeStyle = '#e5a93c';
                         ctx.lineWidth = 1.25;
                         ctx.setLineDash([4, 3]);
@@ -3789,6 +4046,7 @@
                             ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4);
                         }
                     }
+                    ctx.restore();
                     ctx.restore();
                     return;
                 }
@@ -3935,7 +4193,7 @@
                     drawLabelPill(ctx, `d = ${fmtDist(d)}`, (x1 + x2) / 2, (y1 + y2) / 2 - 10, '#000000', '#f4f4f4', null, true);
                 }
 
-                // Draw microphone dots
+                // Draw microphone dots or true-scale SPH0641LU4H-1 footprints
                 for (let i = 0; i < mics.length; i++) {
                     const m = mics[i];
                     const mx = xToPx(m.x), my = yToPx(m.y);
@@ -3952,20 +4210,27 @@
                         ctx.beginPath(); ctx.arc(tx, ty, 2, 0, Math.PI * 2); ctx.fill();
                     }
 
-                    ctx.fillStyle = m.collision ? '#f05a5f' : (isActive ? '#ffffff' : '#d4d4d4');
-                    ctx.beginPath(); ctx.arc(mx, my, rDot, 0, Math.PI * 2); ctx.fill();
-                    ctx.strokeStyle = m.collision ? '#f05a5f' : '#000000';
-                    ctx.lineWidth = 1.2;
-                    ctx.stroke();
+                    if (state.showMicFootprint) {
+                        drawSph0641Footprint(ctx, mx, my, scale, !!m.collision, isActive);
+                    } else {
+                        ctx.fillStyle = m.collision ? '#f05a5f' : (isActive ? '#ffffff' : '#d4d4d4');
+                        ctx.beginPath(); ctx.arc(mx, my, rDot, 0, Math.PI * 2); ctx.fill();
+                        ctx.strokeStyle = m.collision ? '#f05a5f' : '#000000';
+                        ctx.lineWidth = 1.2;
+                        ctx.stroke();
+                    }
 
-                    if (state.showMicIds && (mics.length <= 36 || isActive)) {
-                        ctx.fillStyle = isActive ? '#ffffff' : '#a3a3a3';
+                    if (state.showMicIds && (mics.length <= 36 || state.arrayZoom >= 1.8 || isActive)) {
+                        const lblOffX = state.showMicFootprint ? Math.max(rDot + 2, 0.5 * MIC_PKG_W_M * scale + 3) : rDot + 2;
+                        const lblOffY = state.showMicFootprint ? -Math.max(1, 0.5 * MIC_PKG_H_M * scale - 2) : -1;
+                        ctx.fillStyle = m.collision ? '#f05a5f' : (isActive ? '#ffffff' : '#a3a3a3');
                         ctx.font = '400 10px Inter, sans-serif';
                         ctx.textAlign = 'left';
                         ctx.textBaseline = 'bottom';
-                        ctx.fillText(String(m.id), mx + rDot + 2, my - 1);
+                        ctx.fillText(String(m.id), mx + lblOffX, my + lblOffY);
                     }
                 }
+                ctx.restore();
             }
 
             // =========================================================================
@@ -4275,17 +4540,50 @@
 
             function attachArrayCanvasEvents(canvasId) {
                 const canvas = document.getElementById(canvasId);
+                let drag = null;
+
+                canvas.addEventListener('wheel', e => {
+                    e.preventDefault();
+                    const rect = canvas.getBoundingClientRect();
+                    const px = e.clientX - rect.left;
+                    const py = e.clientY - rect.top;
+                    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+                    setArrayZoom(state.arrayZoom * factor, px, py, rect);
+                }, { passive: false });
+
+                canvas.addEventListener('dblclick', () => {
+                    resetArrayZoom();
+                });
+
                 canvas.addEventListener('pointermove', e => {
                     const rect = canvas.getBoundingClientRect();
                     const px = e.clientX - rect.left;
                     const py = e.clientY - rect.top;
                     const isCoarray = state.arrayView === 'coarray';
+
+                    if (drag && drag.pointerId === e.pointerId) {
+                        const dxPx = px - drag.startX;
+                        const dyPx = py - drag.startY;
+                        if (!drag.panning && Math.hypot(dxPx, dyPx) > 4) {
+                            drag.panning = true;
+                            canvas.style.cursor = 'grabbing';
+                        }
+                        if (drag.panning) {
+                            const tf = getArrayTransform(rect.width, rect.height, isCoarray);
+                            state.arrayPanX = drag.startPanX - dxPx / tf.scale;
+                            state.arrayPanY = drag.startPanY + dyPx / tf.scale;
+                            renderArrayViews();
+                            return;
+                        }
+                    }
+
                     const tf = getArrayTransform(rect.width, rect.height, isCoarray);
 
                     if (isCoarray) {
                         const dx = (px - tf.cx) / tf.scale;
                         const dy = (tf.cy - py) / tf.scale;
                         state.hoverCoarray = { dx, dy, d: Math.hypot(dx, dy) };
+                        canvas.style.cursor = state.arrayZoom > 1 ? 'grab' : 'default';
                         updateCaliperStrip();
                         return;
                     }
@@ -4297,29 +4595,48 @@
                         const distPx = Math.hypot(px - mx, py - my);
                         if (distPx < bestPx) { bestPx = distPx; bestIdx = i; }
                     }
+                    canvas.style.cursor = bestIdx >= 0 ? 'pointer' : (state.arrayZoom > 1 ? 'grab' : 'default');
                     if (bestIdx !== state.hoverMicIdx) {
                         state.hoverMicIdx = bestIdx;
-                        canvas.style.cursor = bestIdx >= 0 ? 'pointer' : 'default';
                         updateCaliperStrip();
-                        renderArrayInspector('arrayCanvas');
-                        if (document.getElementById('arrayModal').classList.contains('open')) {
-                            renderArrayInspector('arrayModalCanvas');
-                        }
+                        renderArrayViews();
                     }
                 });
 
                 canvas.addEventListener('pointerleave', () => {
-                    state.hoverMicIdx = -1;
-                    state.hoverCoarray = null;
-                    updateCaliperStrip();
-                    renderArrayInspector('arrayCanvas');
-                    if (document.getElementById('arrayModal').classList.contains('open')) {
-                        renderArrayInspector('arrayModalCanvas');
+                    if (!drag || !drag.panning) {
+                        state.hoverMicIdx = -1;
+                        state.hoverCoarray = null;
+                        updateCaliperStrip();
+                        renderArrayViews();
                     }
                 });
 
                 canvas.addEventListener('pointerdown', e => {
-                    if (state.arrayView === 'coarray') return;
+                    if (e.button !== 0 && e.button !== 1) return;
+                    const rect = canvas.getBoundingClientRect();
+                    drag = {
+                        pointerId: e.pointerId,
+                        button: e.button,
+                        startX: e.clientX - rect.left,
+                        startY: e.clientY - rect.top,
+                        startPanX: state.arrayPanX,
+                        startPanY: state.arrayPanY,
+                        panning: e.button === 1 || e.shiftKey
+                    };
+                    if (drag.panning) canvas.style.cursor = 'grabbing';
+                    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+                });
+
+                canvas.addEventListener('pointerup', e => {
+                    if (!drag || drag.pointerId !== e.pointerId) return;
+                    const wasPanning = drag.panning;
+                    const btn = drag.button;
+                    drag = null;
+                    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+                    canvas.style.cursor = state.arrayZoom > 1 ? 'grab' : 'default';
+                    if (wasPanning || btn !== 0 || state.arrayView === 'coarray') return;
+
                     const rect = canvas.getBoundingClientRect();
                     const px = e.clientX - rect.left;
                     const py = e.clientY - rect.top;
@@ -4346,10 +4663,12 @@
                         state.pinnedMicB = hitIdx;
                     }
                     updateCaliperStrip();
-                    renderArrayInspector('arrayCanvas');
-                    if (document.getElementById('arrayModal').classList.contains('open')) {
-                        renderArrayInspector('arrayModalCanvas');
-                    }
+                    renderArrayViews();
+                });
+
+                canvas.addEventListener('pointercancel', () => {
+                    drag = null;
+                    canvas.style.cursor = 'default';
                 });
             }
 
@@ -4481,8 +4800,20 @@
                     renderArrayInspector('arrayCanvas');
                 }));
 
-                document.getElementById('chkMicIds').addEventListener('change', e => { state.showMicIds = e.target.checked; renderArrayInspector('arrayCanvas'); });
-                document.getElementById('chkApertureD').addEventListener('change', e => { state.showApertureD = e.target.checked; renderArrayInspector('arrayCanvas'); });
+                document.getElementById('chkMicIds').addEventListener('change', e => { state.showMicIds = e.target.checked; renderArrayViews(); });
+                document.getElementById('chkApertureD').addEventListener('change', e => { state.showApertureD = e.target.checked; renderArrayViews(); });
+                document.getElementById('chkMicFootprint').addEventListener('change', e => { state.showMicFootprint = e.target.checked; renderArrayViews(); });
+
+                document.querySelectorAll('[data-array-zoom]').forEach(btn => {
+                    btn.addEventListener('pointerdown', e => e.stopPropagation());
+                    btn.addEventListener('click', e => {
+                        e.stopPropagation();
+                        const action = btn.dataset.arrayZoom;
+                        if (action === 'in') setArrayZoom(state.arrayZoom * 1.25);
+                        else if (action === 'out') setArrayZoom(state.arrayZoom / 1.25);
+                        else resetArrayZoom();
+                    });
+                });
 
                 // Modals
                 const arrayModal = document.getElementById('arrayModal');
