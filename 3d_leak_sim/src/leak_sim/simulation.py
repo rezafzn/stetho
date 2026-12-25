@@ -12,7 +12,7 @@ from leak_sim.beamforming import Beamformer, BeamformResult
 from leak_sim.config import SimConfig, validate_config
 from leak_sim.constants import DT_KIN_S, DT_PUBLISH_S, R0_M, STAND_OFF_M
 from leak_sim.control import LINE_IDLE, LINE_PAUSED, LINE_RUNNING, Controller
-from leak_sim.coords import default_leak_world_m
+from leak_sim.assets import detect_asset_mode
 from leak_sim.kinematics import CAN_IN_WINDOW, LineKinematics
 from leak_sim.rng import SeededRNG
 from leak_sim.telemetry import encode_map_b64, wall_stamp
@@ -43,6 +43,7 @@ class Simulation:
         self.array: ArrayGeometry = self._build_array()
         self.beamformer = self._build_beamformer()
         self.kin = LineKinematics(self.cfg)
+        self.kin.rng = self.rng
         self.control = Controller(self.cfg)
         self.t_sim_s = 0.0
         self.seq = 0
@@ -86,6 +87,7 @@ class Simulation:
         seed = self.cfg.seed
         self.rng.reset(seed)
         self.kin.reset()
+        self.kin.rng = self.rng
         self.control.reset()
         self.t_sim_s = 0.0
         self.seq = 0
@@ -123,6 +125,8 @@ class Simulation:
         self.control.cfg = self.cfg
         if "seed" in updates:
             self.rng.reset(self.cfg.seed)
+        if "pinhole_z_m" in updates or "pinhole_angle_deg" in updates:
+            self.kin.apply_pinhole()
         if self.cfg.grid_n != old_grid or (self.cfg.n_mics, self.cfg.array_layout, self.cfg.f_hz) != old_mics:
             self.array = self._build_array()
             self.beamformer = self._build_beamformer()
@@ -145,6 +149,27 @@ class Simulation:
     def inject_leak(self, can_id: int, spl_db: float) -> None:
         self.kin.inject_leak(can_id, spl_db)
         self.control.log(self.t_sim_s, "info", f"INJECT leak can_id={can_id} spl={spl_db:.1f} dB")
+
+    def spawn_can(self, leak: bool = False, spl_db: float | None = None):
+        can = self.kin.spawn_can(leak=leak, spl_db=self.cfg.leak_spl_db if leak and spl_db is None else spl_db)
+        kind = "LEAK" if leak else "NORMAL"
+        self.control.log(self.t_sim_s, "info", f"SPAWN {kind} can_id={can.can_id}")
+        return can
+
+    def step_once(self) -> None:
+        """Advance one 25 Hz publish interval, then restore pause/idle if needed."""
+        resume_hold = self.paused or not self.running
+        self.running = True
+        self.paused = False
+        remaining = DT_PUBLISH_S
+        while remaining > 1e-12:
+            dt = min(DT_KIN_S, remaining)
+            self._step_kin(dt)
+            remaining -= dt
+        self.seq += 1
+        if resume_hold:
+            self.paused = True
+            self.running = False
 
     def set_crosshair(self, u_index: int, v_index: int) -> None:
         self.crosshair = (int(u_index), int(v_index))
@@ -213,7 +238,7 @@ class Simulation:
                     LeakSource(
                         position_m=pos,
                         spl_db=float(spl),
-                        normal=np.array([1.0, 0.0, 0.0]),
+                        normal=can.leak_normal(),
                         directivity_n=self.cfg.directivity_n,
                         directivity_g_min=self.cfg.directivity_g_min,
                     )
@@ -311,6 +336,7 @@ class Simulation:
         line = self.control.line_state_for(self.running, self.paused)
         cans = []
         for can in self.kin.cans:
+            leak_xyz = can.leak_position_m().tolist() if can.leak else None
             cans.append(
                 {
                     "can_id": can.can_id,
@@ -319,6 +345,10 @@ class Simulation:
                     "z_m": can.z_m,
                     "state": can.state,
                     "leak": bool(can.leak and can.t_detect is not None),
+                    "leak_source": bool(can.leak),
+                    "leak_xyz_m": leak_xyz,
+                    "pinhole_z_m": can.pinhole_z_m,
+                    "pinhole_angle_deg": can.pinhole_angle_deg,
                     "peak_db": can.peak_db,
                     "t_fire": can.t_fire,
                     "late_fire": can.late_fire,
@@ -381,7 +411,11 @@ class Simulation:
                 "profile_v_db": encode_map_b64(np.asarray(prof_v, dtype=np.float32)),
                 "crosshair": cross,
             },
-            "assets": {"mode": "parametric"},
+            "assets": {"mode": detect_asset_mode()},
+            "spawn": {
+                "continuous": bool(self.cfg.continuous_spawn),
+                "leak_probability": float(self.cfg.leak_probability),
+            },
             "control": {
                 "miss_count": self.control.state.miss_count,
                 "late_fire": any(c.late_fire for c in self.kin.cans),

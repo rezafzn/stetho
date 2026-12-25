@@ -74,6 +74,9 @@ class SimConfig:
     max_cans: int | None = None
     continuous_spawn: bool = True
     leak_can_ids: tuple[int, ...] = ()
+    leak_probability: float = 0.0
+    pinhole_z_m: float = 0.067
+    pinhole_angle_deg: float = 0.0
     auto_grid_fallback: bool = True
 
     def copy(self) -> "SimConfig":
@@ -152,3 +155,9 @@ def validate_config(cfg: SimConfig) -> None:
         raise ValueError("snapshots_k must be >= 1")
     if cfg.hysteresis_db < 0:
         raise ValueError("hysteresis_db must be >= 0")
+    if not (0.0 <= cfg.leak_probability <= 1.0):
+        raise ValueError("leak_probability must be in [0, 1]")
+    if not (0.010 <= cfg.pinhole_z_m <= 0.160):
+        raise ValueError("pinhole_z_m must be in [0.010, 0.160]")
+    if not (-180.0 <= cfg.pinhole_angle_deg <= 180.0):
+        raise ValueError("pinhole_angle_deg must be in [-180, 180]")

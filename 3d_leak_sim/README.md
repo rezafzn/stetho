@@ -1,5 +1,5 @@
-# 3d_leak_sim — Phase 1 core engine
+# 3d_leak_sim — Stetho 3D can-leak simulator
 
-Python backend for the Stetho 3D can-leak MBD simulation: CAD-aligned kinematics, 40 kHz acoustics, CSM beamforming, closed-loop reject control, and the FastAPI / WebSocket contract.
+Python MBD engine plus the two-tab web shell: Tab 1 Three.js viewport and environment controls, Tab 2 Detection placeholder for Phase 3.
 
-See the repository `README.md` for install and run instructions.
+See the repository `README.md` for install, `pywebview` / `--browser` launch, and pytest instructions.

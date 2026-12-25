@@ -13,7 +13,7 @@ from leak_sim.constants import (
     CAN_RADIUS_M,
     Y_SPAWN_M,
 )
-from leak_sim.coords import default_leak_world_m, pnem_on_mm, rod_origin_world_m
+from leak_sim.coords import leak_normal_world, leak_world_m, pnem_on_mm, rod_origin_world_m
 
 
 CAN_SPAWNED = "SPAWNED"
@@ -51,11 +51,14 @@ class Can:
     late_fire: bool = False
     passed_kick: bool = False
     vx_m_s: float = 0.0
+    pinhole_z_m: float = CAN_AXIS_Z_M
+    pinhole_angle_deg: float = 0.0
 
     def leak_position_m(self) -> np.ndarray:
-        if abs(self.x_m) < 1e-9:
-            return default_leak_world_m(self.y_m)
-        return np.array([self.x_m + CAN_RADIUS_M, self.y_m, self.z_m], dtype=np.float64)
+        return leak_world_m(self.x_m, self.y_m, self.pinhole_z_m, self.pinhole_angle_deg)
+
+    def leak_normal(self) -> np.ndarray:
+        return leak_normal_world(self.pinhole_angle_deg)
 
 
 @dataclass
@@ -91,6 +94,7 @@ class LineKinematics:
     next_can_id: int = 1
     spawned: int = 0
     last_spawn_y: float | None = None
+    rng: object | None = None
 
     def reset(self) -> None:
         self.cans.clear()
@@ -99,12 +103,23 @@ class LineKinematics:
         self.spawned = 0
         self.last_spawn_y = None
 
+    def _roll_leak(self, can_id: int) -> bool:
+        if can_id in self.cfg.leak_can_ids:
+            return True
+        if self.cfg.leak_probability <= 0.0 or self.rng is None:
+            return False
+        draw = self.rng.uniform(0.0, 1.0)
+        value = float(draw if not hasattr(draw, "__len__") else draw[0])
+        return value < self.cfg.leak_probability
+
     def spawn_can(self, leak: bool = False, spl_db: float | None = None) -> Can:
         can = Can(
             can_id=self.next_can_id,
             y_m=Y_SPAWN_M,
             leak=leak,
             leak_spl_db=spl_db if leak else None,
+            pinhole_z_m=self.cfg.pinhole_z_m,
+            pinhole_angle_deg=self.cfg.pinhole_angle_deg,
         )
         self.next_can_id += 1
         self.spawned += 1
@@ -119,16 +134,16 @@ class LineKinematics:
         if not cfg.continuous_spawn and cfg.max_cans is None:
             return None
         if self.last_spawn_y is None:
-            leak = 1 in cfg.leak_can_ids
+            leak = self._roll_leak(1)
             return self.spawn_can(leak=leak, spl_db=cfg.leak_spl_db if leak else None)
         # Spawn when the newest can has travelled one pitch toward −Y.
         newest = max(self.cans, key=lambda c: c.can_id) if self.cans else None
         if newest is None:
-            leak = (self.next_can_id) in cfg.leak_can_ids
+            leak = self._roll_leak(self.next_can_id)
             return self.spawn_can(leak=leak, spl_db=cfg.leak_spl_db if leak else None)
         if newest.y_m <= Y_SPAWN_M - cfg.can_pitch_m:
             cid = self.next_can_id
-            leak = cid in cfg.leak_can_ids
+            leak = self._roll_leak(cid)
             return self.spawn_can(leak=leak, spl_db=cfg.leak_spl_db if leak else None)
         return None
 
@@ -228,3 +243,10 @@ class LineKinematics:
             raise ValueError(f"can_id {can_id} is not on the belt")
         can.leak = True
         can.leak_spl_db = spl_db
+        can.pinhole_z_m = self.cfg.pinhole_z_m
+        can.pinhole_angle_deg = self.cfg.pinhole_angle_deg
+
+    def apply_pinhole(self) -> None:
+        for can in self.cans:
+            can.pinhole_z_m = self.cfg.pinhole_z_m
+            can.pinhole_angle_deg = self.cfg.pinhole_angle_deg

@@ -1,0 +1,7 @@
+{
+  "units": "m",
+  "frame": "freecad_z_up",
+  "source": "parametric",
+  "note": "FreeCAD/OCCT export was not available in the Phase 2 build environment. Tab 1 renders SCENE_SPEC parametric meshes. Re-run scripts/export_cad_glb.py when FreeCAD is installed.",
+  "nodes": []
+}

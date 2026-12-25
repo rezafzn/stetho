@@ -13,7 +13,7 @@ This repository follows a **Model-Based Design (MBD)** workflow: before committi
 ├── acoustic_beamforming_sim.html   # [Active] Interactive 2D/XZ Acoustic Beamforming Simulator
 ├── simulation_3dsetup.FCStd        # FreeCAD assembly for the 3D can-leak line
 ├── docs/                           # MBD planning documentation for the Stetho concept demo
-├── 3d_leak_sim/                    # [Phase 1] Core Python MBD engine, API, and pytest suite
+├── 3d_leak_sim/                    # 3D can-leak engine, two-tab shell, Tab 1 viewport
 └── README.md                       # Project documentation & MBD roadmap
 ```
 
@@ -78,11 +78,16 @@ MBD planning baseline for the Stetho 3D can-leak simulation and concept demo. Th
 | [docs/UI_AND_APP_SPEC.md](docs/UI_AND_APP_SPEC.md) | `pywebview` two-tab shell, Stetho detection UI, and FastAPI/WebSocket contract |
 | [docs/VERIFICATION_PLAN.md](docs/VERIFICATION_PLAN.md) | Quantitative metrics, analytical baselines, closed-loop scenarios, and build milestones |
 
-## Module 2: Phase 1 Core Python MBD Engine
+## Module 2: Stetho 3D Can Leak Simulator
 
 **Directory:** `3d_leak_sim/`
 
-This package is the deterministic backend for the 3D can-leak line. It owns the simulation clock, CAD-aligned kinematics, 40 kHz acoustics, CSM beamforming, closed-loop reject control, and the FastAPI / WebSocket contract. The Three.js viewport and Stetho detection UI are later phases and are not included here.
+This package is the deterministic backend for the 3D can-leak line plus the two-tab operator shell. The Python engine owns the simulation clock, CAD-aligned kinematics, 40 kHz acoustics, CSM beamforming, closed-loop reject control, and the FastAPI / WebSocket contract. FastAPI also serves the zero-build web frontend.
+
+- **Tab 1 — Simulation:** Three.js viewport of the conveyor, cans, SonicCam-64 baffle, and pneumatic kicker, with environment controls and live telemetry.
+- **Tab 2 — Detection:** wired placeholder (connection status and shared WebSocket client). The full Stetho Detection UI is Phase 3.
+
+Physics stays FreeCAD Z-up metres. The renderer applies the tested basis change `(x, y, z)_Zup → (x, z, −y)_Yup`.
 
 ### Install
 
@@ -92,20 +97,34 @@ python3 -m pip install -r requirements.txt
 python3 -m pip install -e .
 ```
 
-### Run the engine API
+### Launch the 2-tab simulator
+
+Desktop window (`pywebview`):
 
 ```bash
 cd 3d_leak_sim
 python3 -m leak_sim --host 127.0.0.1 --port 8765
 ```
 
-Then:
+Browser fallback (same UI at `http://127.0.0.1:8765/`):
 
+```bash
+cd 3d_leak_sim
+python3 -m leak_sim --browser --host 127.0.0.1 --port 8765
+```
+
+If `pywebview` cannot start, the launcher falls back to the system browser. Use `--no-open` to serve the API and shell without opening a window.
+
+Useful endpoints:
+
+- `GET /` — two-tab web shell
 - `GET /api/health`
 - `GET /api/scene`
 - `GET /api/snapshot`
-- `POST /api/command` with `{"cmd":"run"}`
+- `POST /api/command` with `{"cmd":"run"}` (also `pause`, `step`, `reset`, `spawn_can`, `set_auto_spawn`)
 - WebSocket `/ws/state` at 25 Hz
+
+CAD meshes: `python3 scripts/export_cad_glb.py` writes lightweight `.glb` files when FreeCAD/OCCT is available. Tab 1 always runs on the parametric fallback (`assets: parametric`) when those meshes are absent.
 
 ### Run the verification suite
 
@@ -114,7 +133,7 @@ cd 3d_leak_sim
 python3 -m pytest
 ```
 
-The suite covers CAD transforms, inverse-square and atmospheric attenuation, DAS / DAS+DR / CLEAN, closed-loop pass/reject timing, latency-budget handling, API/WebSocket contract checks, and a CPU frame-time benchmark.
+The suite covers CAD transforms, inverse-square and atmospheric attenuation, DAS / DAS+DR / CLEAN, closed-loop pass/reject timing, latency-budget handling, API/WebSocket contract checks, frontend static routes, launcher CLI flags, and a CPU frame-time benchmark.
 
 ## Roadmap: 3D Can Leak Detection System (MBD)
 
