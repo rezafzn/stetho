@@ -16,7 +16,8 @@ This repository is a **Model-Based Design (MBD)** simulation suite for **Acousti
 ├── acoustic_beamforming_sim.html   # Single-file 2D/XZ Sound Camera simulator (HTML/CSS/JS)
 ├── README.md                       # Project overview, equations, and MBD roadmap
 ├── AGENT.md                        # AI agent instructions (this file)
-└── 3d_leak_sim/                    # [Planned] 3D can leak detection simulation module
+├── docs/                           # MBD planning documents
+└── 3d_leak_sim/                    # Phase 1 core Python MBD engine (physics, acoustics, control, API)
 ```
 
 ## 3. Coding Conventions & Architecture
