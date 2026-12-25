@@ -85,7 +85,7 @@ MBD planning baseline for the Stetho 3D can-leak simulation and concept demo. Th
 This package is the deterministic backend for the 3D can-leak line plus the two-tab operator shell. The Python engine owns the simulation clock, CAD-aligned kinematics, 40 kHz acoustics, CSM beamforming, closed-loop reject control, and the FastAPI / WebSocket contract. FastAPI also serves the zero-build web frontend.
 
 - **Tab 1 — Simulation:** Three.js viewport of the conveyor, cans, SonicCam-64 baffle, and pneumatic kicker, with environment controls and live telemetry.
-- **Tab 2 — Detection:** wired placeholder (connection status and shared WebSocket client). The full Stetho Detection UI is Phase 3.
+- **Tab 2 — Detection:** Stetho operator UI with Object/Sensor sidebar, KPI cards, acoustic heatmap, colour bar, aligned 1D profile cuts, Settings, and System Log. Tab 2 consumes the documented WebSocket telemetry contract so the same frontend can later attach to a SonicCam-64 / Orange Pi 5 backend.
 
 Physics stays FreeCAD Z-up metres. The renderer applies the tested basis change `(x, y, z)_Zup → (x, z, −y)_Yup`.
 
@@ -121,8 +121,9 @@ Useful endpoints:
 - `GET /api/health`
 - `GET /api/scene`
 - `GET /api/snapshot`
-- `POST /api/command` with `{"cmd":"run"}` (also `pause`, `step`, `reset`, `spawn_can`, `set_auto_spawn`)
-- WebSocket `/ws/state` at 25 Hz
+- `POST /api/command` with `{"cmd":"run"}` (also `pause`, `step`, `reset`, `spawn_can`, `set_auto_spawn`, `set_threshold`, `clear_log`)
+- `GET /api/logs` — timestamped system-log ring buffer
+- WebSocket `/ws/state` at 25 Hz (`state` snapshots include heatmap, profiles, KPIs, Object/Sensor status, and `system_log`)
 
 CAD meshes: `python3 scripts/export_cad_glb.py` tessellates `simulation_3dsetup.FCStd` (FreeCAD or headless `cadquery-ocp`) into `web/assets/cad/*.glb` with `manifest.json` `"source": "freecad"`. Tab 1 loads those meshes when present and keeps the SCENE_SPEC parametric stand-ins only as a runtime fallback if a GLB fails to fetch.
 

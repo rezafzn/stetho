@@ -26,6 +26,10 @@ def test_web_shell_and_static_assets():
         assert css.status_code == 200
         js = client.get("/js/app.js")
         assert js.status_code == 200
+        detect = client.get("/js/detection_tab.js")
+        assert detect.status_code == 200
+        adapter = client.get("/js/telemetry_adapter.js")
+        assert adapter.status_code == 200
         three = client.get("/vendor/three.module.js")
         assert three.status_code == 200
         health = client.get("/api/health").json()

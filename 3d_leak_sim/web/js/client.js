@@ -1,4 +1,4 @@
-/** Shared HTTP + WebSocket client. Tab 2 Phase 3 reuses this transport. */
+/** Shared HTTP + WebSocket client. Tab 2 reuses this transport unchanged on edge. */
 export class StethoClient {
   constructor() {
     this.state = null;
@@ -9,6 +9,8 @@ export class StethoClient {
     this._ws = null;
     this._seqTimes = [];
     this._retry = 0;
+    this._seenLogIds = new Set();
+    this._logGeneration = null;
   }
 
   onState(fn) {
@@ -44,6 +46,12 @@ export class StethoClient {
     return body;
   }
 
+  send(payload) {
+    if (this._ws && this._ws.readyState === WebSocket.OPEN) {
+      this._ws.send(JSON.stringify(payload));
+    }
+  }
+
   connect() {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const url = `${proto}://${location.host}/ws/state`;
@@ -68,17 +76,49 @@ export class StethoClient {
       try { msg = JSON.parse(ev.data); } catch (_) { return; }
       if (msg.type === "state") {
         this.state = msg;
+        this._ingestSnapshotLogs(msg);
         const now = performance.now();
         this._seqTimes.push(now);
         this._seqTimes = this._seqTimes.filter((t) => now - t < 1000);
         this.streamHz = this._seqTimes.length;
         this._emit();
       } else if (msg.type === "log") {
-        this.logs.push(msg);
-        if (this.logs.length > 500) this.logs.shift();
+        this._ingestLog(msg);
         this._emit();
       }
     };
+  }
+
+  _ingestSnapshotLogs(state) {
+    const generation = state?.log_generation;
+    if (generation != null && this._logGeneration != null && generation !== this._logGeneration) {
+      this.logs = [];
+      this._seenLogIds = new Set();
+    }
+    if (generation != null) this._logGeneration = generation;
+    for (const entry of state?.system_log || []) this._ingestLog(entry);
+  }
+
+  _ingestLog(entry) {
+    if (!entry) return;
+    const generation = entry.generation;
+    if (generation != null && this._logGeneration != null && generation !== this._logGeneration) {
+      if (generation < this._logGeneration) return;
+      this.logs = [];
+      this._seenLogIds = new Set();
+      this._logGeneration = generation;
+    } else if (generation != null && this._logGeneration == null) {
+      this._logGeneration = generation;
+    }
+    if (entry.id != null) {
+      if (this._seenLogIds.has(entry.id)) return;
+      this._seenLogIds.add(entry.id);
+    }
+    this.logs.push(entry);
+    if (this.logs.length > 500) {
+      const dropped = this.logs.shift();
+      if (dropped?.id != null) this._seenLogIds.delete(dropped.id);
+    }
   }
 
   _emit() {

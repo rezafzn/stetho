@@ -15,7 +15,12 @@ from leak_sim.control import LINE_IDLE, LINE_PAUSED, LINE_RUNNING, Controller
 from leak_sim.assets import detect_asset_mode
 from leak_sim.kinematics import CAN_IN_WINDOW, LineKinematics
 from leak_sim.rng import SeededRNG
-from leak_sim.telemetry import encode_map_b64, wall_stamp
+from leak_sim.telemetry import (
+    LOG_SNAPSHOT_MAX,
+    encode_map_b64,
+    reject_rate_pct,
+    serialize_log_event,
+)
 
 
 # Nominal received leak power at the array, used as the SNR reference when no leak is present.
@@ -119,6 +124,13 @@ class Simulation:
         old_speed = self.cfg.v_belt_m_s
         old_grid = self.cfg.grid_n
         old_mics = (self.cfg.n_mics, self.cfg.array_layout, self.cfg.f_hz)
+        watched = {
+            "threshold_db": self.cfg.threshold_db,
+            "algorithm": self.cfg.algorithm,
+            "f_hz": self.cfg.f_hz,
+            "v_belt_m_s": self.cfg.v_belt_m_s,
+            "snr_db": self.cfg.snr_db,
+        }
         self.cfg = self.cfg.patch(updates)
         validate_config(self.cfg)
         self.kin.cfg = self.cfg
@@ -139,6 +151,27 @@ class Simulation:
             self.kin.cfg.v_belt_m_s = applied
             if abs(applied - old_speed) > 1e-12:
                 self.control.recompute_fire_on_speed_change(self.kin, self.t_sim_s)
+        changes: list[str] = []
+        if "threshold_db" in updates and abs(self.cfg.threshold_db - float(watched["threshold_db"])) > 1e-12:
+            changes.append(f"threshold={self.cfg.threshold_db:.1f} dB")
+        if "algorithm" in updates and self.cfg.algorithm != watched["algorithm"]:
+            changes.append(f"algorithm={self.cfg.algorithm}")
+        if "f_hz" in updates and abs(self.cfg.f_hz - float(watched["f_hz"])) > 1e-9:
+            changes.append(f"f={self.cfg.f_hz/1000:.1f} kHz")
+        if "v_belt_m_s" in updates and abs(self.cfg.v_belt_m_s - float(watched["v_belt_m_s"])) > 1e-12:
+            changes.append(f"belt={self.cfg.v_belt_m_s:.3f} m/s")
+        if "snr_db" in updates and abs(self.cfg.snr_db - float(watched["snr_db"])) > 1e-12:
+            changes.append(f"snr={self.cfg.snr_db:.1f} dB")
+        if changes:
+            self.control.log(
+                self.t_sim_s,
+                "info",
+                "CONFIG " + ", ".join(changes),
+                category="CONFIG",
+            )
+
+    def clear_log(self) -> None:
+        self.control.clear_logs(self.t_sim_s)
 
     def set_speed(self, v_belt_m_s: float) -> None:
         self.apply_config({"v_belt_m_s": float(v_belt_m_s)})
@@ -354,6 +387,13 @@ class Simulation:
                     "late_fire": can.late_fire,
                 }
             )
+        active = self._active_can()
+        can_count = self.control.state.can_count
+        leak_count = self.control.state.leak_count
+        grid = self.beamformer.grid
+        u_axis = [float(x) for x in grid.u_m]
+        v_axis = [float(x) for x in grid.v_m]
+        peak_x = None if ac is None else 0.0
         return {
             "type": "state",
             "mode": "sim",
@@ -373,9 +413,32 @@ class Simulation:
                 "policy": self.cfg.high_speed_policy,
             },
             "kpis": {
-                "can_count": self.control.state.can_count,
+                "can_count": can_count,
                 "pass_count": self.control.state.pass_count,
-                "leak_count": self.control.state.leak_count,
+                "leak_count": leak_count,
+                "reject_rate_pct": reject_rate_pct(can_count, leak_count),
+            },
+            "object": {
+                "can_id": None if active is None else active.can_id,
+                "status": None if active is None else active.state,
+                "decision": None
+                if active is None
+                else ("LEAK" if active.leak and active.t_detect is not None else active.state),
+                "peak_db": None if active is None else active.peak_db,
+                "v_belt_m_s": v,
+                "y_m": None if active is None else active.y_m,
+            },
+            "sensor": {
+                "channels": int(self.array.m),
+                "health": "ok" if self.array.m == self.cfg.n_mics else "degraded",
+                "fs_hz": float(self.cfg.fs_hz),
+                "f_hz": float(self.cfg.f_hz),
+                "band_hz": float(self.cfg.f_hz),
+                "algorithm": self.cfg.algorithm,
+                "f_alias_hz": float(self.array.f_alias_hz),
+                "snr_db": float(self.cfg.snr_db),
+                "stream_hz": 25.0,
+                "grid_n": int(self.cfg.grid_n),
             },
             "actuator": {
                 "state": self.kin.actuator.state,
@@ -395,8 +458,19 @@ class Simulation:
                 "max_db": None if ac is None else ac.max_db,
                 "peak_u_m": None if ac is None else ac.peak_u_m,
                 "peak_v_m": None if ac is None else ac.peak_v_m,
+                "peak_x_m": peak_x,
                 "peak_y_m": None if ac is None else ac.peak_y_m,
                 "peak_z_m": None if ac is None else ac.peak_z_m,
+                "u_min_m": float(grid.u_m[0]),
+                "u_max_m": float(grid.u_m[-1]),
+                "v_min_m": float(grid.v_m[0]),
+                "v_max_m": float(grid.v_m[-1]),
+                "u_axis_m": u_axis,
+                "v_axis_m": v_axis,
+                "x_min_m": float(grid.v_m[0]),
+                "x_max_m": float(grid.v_m[-1]),
+                "y_min_m": float(grid.u_m[0]),
+                "y_max_m": float(grid.u_m[-1]),
                 "loc_error_mm": None if ac is None else ac.loc_error_mm,
                 "margin_db": None if ac is None else (ac.max_db - self.cfg.threshold_db),
                 "threshold_db": self.cfg.threshold_db,
@@ -409,9 +483,14 @@ class Simulation:
                 "map_db": encode_map_b64(map_db),
                 "profile_u_db": encode_map_b64(np.asarray(prof_u, dtype=np.float32)),
                 "profile_v_db": encode_map_b64(np.asarray(prof_v, dtype=np.float32)),
+                "profile_x_db": encode_map_b64(np.asarray(prof_v, dtype=np.float32)),
+                "profile_y_db": encode_map_b64(np.asarray(prof_u, dtype=np.float32)),
                 "crosshair": cross,
             },
             "assets": {"mode": detect_asset_mode()},
+            "system_log": self.system_log(),
+            "log_seq": self.control.log_seq,
+            "log_generation": self.control.log_generation,
             "spawn": {
                 "continuous": bool(self.cfg.continuous_spawn),
                 "leak_probability": float(self.cfg.leak_probability),
@@ -426,16 +505,25 @@ class Simulation:
             },
         }
 
-    def drain_logs(self, start: int = 0) -> list[dict]:
+    def _active_can(self):
+        cans = self.kin.cans
+        if not cans:
+            return None
+        for can in cans:
+            if can.state == "IN_WINDOW":
+                return can
+        for can in cans:
+            if can.state in ("LEAK", "REJECTING"):
+                return can
+        return cans[0]
+
+    def system_log(self, limit: int = LOG_SNAPSHOT_MAX) -> list[dict]:
+        events = self.control.state.logs[-max(1, int(limit)) :]
+        return [serialize_log_event(ev) for ev in events]
+
+    def drain_logs(self, after_id: int = 0) -> list[dict]:
         out = []
-        for ev in self.control.state.logs[start:]:
-            out.append(
-                {
-                    "type": "log",
-                    "t_wall": wall_stamp(),
-                    "t_sim_s": ev.t_sim_s,
-                    "level": ev.level,
-                    "message": ev.message,
-                }
-            )
+        for ev in self.control.state.logs:
+            if ev.id > after_id:
+                out.append(serialize_log_event(ev))
         return out

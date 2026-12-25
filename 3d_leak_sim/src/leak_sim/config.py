@@ -161,3 +161,8 @@ def validate_config(cfg: SimConfig) -> None:
         raise ValueError("pinhole_z_m must be in [0.010, 0.160]")
     if not (-180.0 <= cfg.pinhole_angle_deg <= 180.0):
         raise ValueError("pinhole_angle_deg must be in [-180, 180]")
+    nyquist = 0.5 * float(cfg.fs_hz)
+    if not (10_000.0 <= cfg.f_hz <= min(80_000.0, nyquist - 1.0)):
+        raise ValueError(f"f_hz must be in [10000, {min(80_000.0, nyquist - 1.0):.0f}]")
+    if cfg.fs_hz <= 0:
+        raise ValueError("fs_hz must be > 0")
