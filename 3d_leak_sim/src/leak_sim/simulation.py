@@ -60,6 +60,8 @@ class Simulation:
         self.crosshair: tuple[int, int] | None = None
         self.last_compute_s = 0.0
         self.grid_fallback = False
+        self.active_preset: str | None = None
+        self._applying_preset = False
         self.control.log(0.0, "info", "SIM init Aerosol_out TBD default (0, -430, 67) mm")
 
     def _build_array(self) -> ArrayGeometry:
@@ -135,6 +137,8 @@ class Simulation:
         validate_config(self.cfg)
         self.kin.cfg = self.cfg
         self.control.cfg = self.cfg
+        if not self._applying_preset:
+            self.active_preset = None
         if "seed" in updates:
             self.rng.reset(self.cfg.seed)
         if "pinhole_z_m" in updates or "pinhole_angle_deg" in updates:
@@ -169,6 +173,42 @@ class Simulation:
                 "CONFIG " + ", ".join(changes),
                 category="CONFIG",
             )
+
+    def apply_preset(self, preset_id: str, resume: bool | None = None) -> dict:
+        from leak_sim.presets import get_preset, preset_config_updates
+
+        preset = get_preset(preset_id)
+        was_running = self.running and not self.paused
+        if resume is None:
+            resume = was_running
+        self.reset()
+        self._applying_preset = True
+        try:
+            self.apply_config(preset_config_updates(preset.id))
+        finally:
+            self._applying_preset = False
+        self.active_preset = preset.id
+        self.control.log(
+            self.t_sim_s,
+            "info",
+            (
+                f"CONFIG preset={preset.id} {preset.label} "
+                f"belt={self.cfg.v_belt_m_s:.2f} m/s "
+                f"spl={self.cfg.leak_spl_db:.1f} dB "
+                f"snr={self.cfg.snr_db:.1f} dB "
+                f"algorithm={self.cfg.algorithm}"
+            ),
+            category="CONFIG",
+        )
+        if resume:
+            self.start()
+        return {
+            "ok": True,
+            "preset": preset.to_dict(),
+            "config": self.cfg.to_dict(),
+            "active_preset": self.active_preset,
+            "t_sim_s": self.t_sim_s,
+        }
 
     def clear_log(self) -> None:
         self.control.clear_logs(self.t_sim_s)
@@ -495,6 +535,7 @@ class Simulation:
                 "continuous": bool(self.cfg.continuous_spawn),
                 "leak_probability": float(self.cfg.leak_probability),
             },
+            "preset": self.active_preset,
             "control": {
                 "miss_count": self.control.state.miss_count,
                 "late_fire": any(c.late_fire for c in self.kin.cans),

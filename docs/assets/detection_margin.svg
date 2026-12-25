@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340">
+<rect width="100%" height="100%" fill="#0d0e10"/>
+<text x="24" y="22" fill="#f2f3f5" font-family="Inter, sans-serif" font-size="14">Peak-to-background margin vs factory noise</text>
+<line x1="64" y1="36" x2="64" y2="276" stroke="#747984"/>
+<line x1="64" y1="276" x2="696" y2="276" stroke="#747984"/>
+<line x1="64" y1="228.7" x2="696" y2="228.7" stroke="#e5a93c" stroke-dasharray="4 3"/>
+<circle cx="127.2" cy="67.3" r="3.5" fill="#5b9dff"/>
+<circle cx="253.6" cy="69.9" r="3.5" fill="#5b9dff"/>
+<circle cx="380.0" cy="82.7" r="3.5" fill="#5b9dff"/>
+<circle cx="506.4" cy="97.9" r="3.5" fill="#5b9dff"/>
+<circle cx="632.8" cy="108.5" r="3.5" fill="#5b9dff"/>
+<polyline fill="none" stroke="#5b9dff" stroke-width="2" points="127.2,67.3 253.6,69.9 380.0,82.7 506.4,97.9 632.8,108.5"/>
+<circle cx="127.2" cy="151.4" r="3.5" fill="#4cc38a"/>
+<circle cx="253.6" cy="152.6" r="3.5" fill="#4cc38a"/>
+<circle cx="380.0" cy="154.0" r="3.5" fill="#4cc38a"/>
+<circle cx="506.4" cy="150.6" r="3.5" fill="#4cc38a"/>
+<circle cx="632.8" cy="149.1" r="3.5" fill="#4cc38a"/>
+<polyline fill="none" stroke="#4cc38a" stroke-width="2" points="127.2,151.4 253.6,152.6 380.0,154.0 506.4,150.6 632.8,149.1"/>
+<circle cx="127.2" cy="82.9" r="3.5" fill="#e5a93c"/>
+<circle cx="253.6" cy="89.9" r="3.5" fill="#e5a93c"/>
+<circle cx="380.0" cy="102.9" r="3.5" fill="#e5a93c"/>
+<circle cx="506.4" cy="101.7" r="3.5" fill="#e5a93c"/>
+<circle cx="632.8" cy="103.6" r="3.5" fill="#e5a93c"/>
+<polyline fill="none" stroke="#e5a93c" stroke-width="2" points="127.2,82.9 253.6,89.9 380.0,102.9 506.4,101.7 632.8,103.6"/>
+<text x="127.2" y="294" fill="#a4a9b3" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">quiet</text>
+<text x="253.6" y="294" fill="#a4a9b3" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">nominal</text>
+<text x="380.0" y="294" fill="#a4a9b3" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">elevated</text>
+<text x="506.4" y="294" fill="#a4a9b3" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">factory</text>
+<text x="632.8" y="294" fill="#a4a9b3" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">harsh</text>
+<rect x="64" y="318" width="10" height="10" fill="#5b9dff"/>
+<text x="78" y="327" fill="#a4a9b3" font-size="11" font-family="Inter, sans-serif">DAS</text>
+<rect x="154" y="318" width="10" height="10" fill="#4cc38a"/>
+<text x="168" y="327" fill="#a4a9b3" font-size="11" font-family="Inter, sans-serif">DAS+DR</text>
+<rect x="244" y="318" width="10" height="10" fill="#e5a93c"/>
+<text x="258" y="327" fill="#a4a9b3" font-size="11" font-family="Inter, sans-serif">CLEAN</text>
+</svg>

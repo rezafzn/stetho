@@ -27,8 +27,8 @@ class CustomSelect {
     select.setAttribute("tabindex", "-1");
     select.setAttribute("aria-hidden", "true");
 
-    // Compact sizing for inline toolbar selects (e.g. System Log filter)
-    this.compact = !!select.closest(".detect-log-tools");
+    // Compact sizing for inline toolbar selects (e.g. System Log filter, header preset)
+    this.compact = !!select.closest(".detect-log-tools, .status-cluster, .preset-inline");
 
     // Wrapper sits right where the <select> was
     this.wrap = document.createElement("div");

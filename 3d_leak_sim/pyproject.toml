@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leak-sim"
-version = "0.3.0"
-description = "Stetho 3D can-leak MBD engine, two-tab shell, Tab 1 viewport, and Tab 2 detection UI"
+version = "0.4.0"
+description = "Stetho 3D can-leak MBD engine, two-tab shell, verification sweeps, and concept-demo presets"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

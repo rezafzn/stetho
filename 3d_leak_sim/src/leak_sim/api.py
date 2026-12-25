@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -15,6 +16,7 @@ from leak_sim import __version__
 from leak_sim.assets import detect_asset_mode, web_root
 from leak_sim.config import SimConfig
 from leak_sim.constants import STREAM_HZ
+from leak_sim.presets import get_preset, list_presets
 from leak_sim.scene import scene_manifest
 from leak_sim.simulation import Simulation
 
@@ -101,6 +103,12 @@ class EngineHost:
 
 def create_app(cfg: SimConfig | None = None, host: EngineHost | None = None) -> FastAPI:
     engine = host or EngineHost(cfg)
+    preset_id = os.environ.get("STETHO_PRESET", "").strip()
+    if preset_id and host is None:
+        try:
+            engine.sim.apply_preset(preset_id)
+        except (KeyError, ValueError, TypeError):
+            pass
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -131,7 +139,29 @@ def create_app(cfg: SimConfig | None = None, host: EngineHost | None = None) -> 
 
     @app.get("/api/config")
     def get_config() -> dict:
-        return engine.sim.cfg.to_dict()
+        payload = engine.sim.cfg.to_dict()
+        payload["active_preset"] = engine.sim.active_preset
+        return payload
+
+    @app.get("/api/presets")
+    def presets() -> dict:
+        return {
+            "ok": True,
+            "presets": list_presets(),
+            "active_preset": engine.sim.active_preset,
+        }
+
+    @app.post("/api/preset/{preset_id}")
+    async def apply_preset(preset_id: str) -> dict:
+        async with engine.lock:
+            try:
+                get_preset(preset_id)
+            except KeyError as exc:
+                raise HTTPException(status_code=404, detail={"ok": False, "error": str(exc)}) from exc
+            try:
+                return engine.sim.apply_preset(preset_id)
+            except (ValueError, TypeError) as exc:
+                raise HTTPException(status_code=400, detail={"ok": False, "error": str(exc)}) from exc
 
     @app.post("/api/config")
     async def post_config(payload: dict[str, Any]) -> dict:

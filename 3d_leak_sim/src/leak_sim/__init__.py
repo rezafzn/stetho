@@ -4,4 +4,4 @@ from leak_sim.config import SimConfig
 from leak_sim.simulation import Simulation
 
 __all__ = ["SimConfig", "Simulation"]
-__version__ = "0.3.0"
+__version__ = "0.4.0"

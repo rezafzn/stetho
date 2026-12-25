@@ -102,6 +102,63 @@ bindSlider("sl-th", "val-th", (v) => `${fmt(v, 1)} dB`, (v) => ({ threshold_db: 
 $("sel-algo").onchange = (ev) => queueConfig({ algorithm: ev.target.value });
 $("bg-floor").onchange = (ev) => queueConfig({ background_enabled: ev.target.checked });
 
+let presetCatalog = [];
+let presetUiLock = false;
+
+function fillPresetSelects(presets) {
+  presetCatalog = presets || [];
+  presetUiLock = true;
+  try {
+    for (const id of ["sel-preset", "sel-preset-header"]) {
+      const el = $(id);
+      if (!el) continue;
+      const current = el.value;
+      el.innerHTML = `<option value="">Custom</option>` + presetCatalog
+        .map((p) => `<option value="${p.id}">${p.label}</option>`)
+        .join("");
+      if ([...el.options].some((o) => o.value === current)) el.value = current;
+    }
+  } finally {
+    presetUiLock = false;
+  }
+}
+
+function setPresetUi(presetId) {
+  const id = presetId || "";
+  for (const selId of ["sel-preset", "sel-preset-header"]) {
+    const el = $(selId);
+    if (el && el.value !== id) el.value = id;
+  }
+  const desc = $("preset-desc");
+  const match = presetCatalog.find((p) => p.id === id);
+  if (desc) {
+    desc.textContent = match
+      ? match.description
+      : "Manual controls. Choose a stakeholder preset to load a tested scenario.";
+  }
+}
+
+async function applyPreset(presetId) {
+  if (!presetId) {
+    setPresetUi("");
+    return;
+  }
+  try {
+    const result = await client.applyPreset(presetId);
+    applyConfigToUi(result.config);
+    setPresetUi(result.active_preset || presetId);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+$("sel-preset").onchange = (ev) => {
+  if (!presetUiLock) applyPreset(ev.target.value);
+};
+$("sel-preset-header").onchange = (ev) => {
+  if (!presetUiLock) applyPreset(ev.target.value);
+};
+
 function applyConfigToUi(cfg) {
   $("sl-speed").value = cfg.v_belt_m_s;
   $("val-speed").textContent = `${fmt(cfg.v_belt_m_s, 2)} m/s`;
@@ -142,6 +199,11 @@ function syncTab1FromState(st) {
     speed.value = st.belt.v_belt_m_s;
     $("val-speed").textContent = `${fmt(st.belt.v_belt_m_s, 2)} m/s`;
     syncSliderVisual(speed);
+  }
+  if (st.preset) setPresetUi(st.preset);
+  else if (st.preset === null) {
+    const header = $("sel-preset-header");
+    if (header && document.activeElement !== header && header.value) setPresetUi("");
   }
 }
 
@@ -200,8 +262,14 @@ function loop(now) {
 
 async function boot() {
   try {
-    const [scene, cfg] = await Promise.all([client.get("/api/scene"), client.get("/api/config")]);
+    const [scene, cfg, presetPayload] = await Promise.all([
+      client.get("/api/scene"),
+      client.get("/api/config"),
+      client.get("/api/presets"),
+    ]);
+    fillPresetSelects(presetPayload.presets || []);
     applyConfigToUi(cfg);
+    setPresetUi(cfg.active_preset || presetPayload.active_preset || "");
     await view.loadScene(scene);
     $("asset-mode").textContent = `assets: ${scene.assets?.mode || "parametric"}`;
   } catch (err) {
@@ -213,4 +281,4 @@ async function boot() {
 
 boot();
 
-window.Stetho = { client, view, detect, tab2Root: document.getElementById("tab2-root") };
+window.Stetho = { client, view, detect, tab2Root: document.getElementById("tab2-root"), applyPreset };
