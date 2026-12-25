@@ -23,7 +23,7 @@ This repository follows a **Model-Based Design (MBD)** workflow: before committi
 
 **File:** `acoustic_beamforming_sim.html`
 
-A self-contained, zero-dependency HTML5/Canvas workstation that models a **Sound "Camera"** (based on the review by *Chiariotti et al., 2019*). It allows you to explore how array geometry, acoustic frequency, calibration errors, and signal-processing algorithms affect noise source localization performance in real time.
+A self-contained, zero-dependency HTML5/Canvas workstation that models a **Sound "Camera"** (based on the review by *Chiariotti et al., 2019*) and doubles as a Stetho SonicCam-64 microphone-array layout and verification tool. It allows you to explore how array geometry, acoustic frequency, calibration errors, and signal-processing algorithms affect noise source localization performance in real time, then export a manufacturable PCB layout.
 
 ### Quick Start
 No build step or server is required. Simply open `acoustic_beamforming_sim.html` directly in any modern web browser (Chrome, Edge, Firefox, Safari).
@@ -44,14 +44,15 @@ No build step or server is required. Simply open `acoustic_beamforming_sim.html`
 * **Optical Camera Analogy:** Built-in modal comparing sound camera parameters ($D, \lambda, z, \Delta x$) against an optical camera with live values.
 
 #### 3. Array Geometry & Co-Array Inspector
-* **Topologies:** Underbrink spiral, square grid, circular ring, linear array, and random sparse layouts.
-* **Design Controls:** Microphone count $M \in [8, 64]$, aperture diameter $D \in [0.10, 2.00]\text{ m}$, and optional Hanning radial shading.
+* **Topologies:** SonicCam-64 CAD Vogel spiral, parametric Vogel / tapered Vogel, true Underbrink, Fermat/sunflower, square grid, circular ring, linear array, random sparse, and CSV/JSON coordinate import. `N`-mic CAD subsets use spatially balanced farthest-point sampling.
+* **Design Controls:** Microphone count $M \in [8, 64]$, aperture diameter $D$, optional Hanning radial shading, Knowles `SPH0641LU4H-1` keep-out / `Ø24 mm` camera collision checks, `96 kS/s` / `48 kS/s` Nyquist guard, and one-click CSV / JSON / Acoular `micgeom.xml` / KiCad placement export.
+* **Stetho default preset:** 64 CAD mics, 40 kHz, `0.3125 m` can-surface stand-off, and a `Ø45 × 166 mm` aerosol-can outline.
 * **Interactive Caliper & Metrics:** Click any microphone to pin a reference and measure pairwise distances ($d_{\min}$, $d_{\max}$, mean nearest-neighbor spacing) relative to the spatial aliasing threshold $\lambda / 2$.
 * **Co-Array & Baseline Histogram:** Visualize the spatial difference co-array and baseline distance distribution against $\lambda / 2$.
 
 #### 4. Environment, Calibration & Presets
 * **Perturbations:** Test sensitivity to microphone position jitter ($\sigma_{\text{pos}}$), phase mismatch ($\sigma_\phi$), source depth defocusing ($\Delta z$), and reflective wall **ghost sources**.
-* **7 One-Click Presets:** `Can leak` (default: 40 kHz, D = 15 cm, z = 0.50 m, M = 32 spiral, DAS + DR), `Single PSF`, `Rayleigh`, `Aliasing`, `Calibration`, `Ghost`, and `CLEAN`.
+* **One-Click Presets:** `Stetho CAD` (default), `Can leak` (40 kHz, D = 15 cm, z = 0.50 m, M = 32 spiral, DAS + DR), `Single PSF`, `Rayleigh`, `Aliasing`, `Calibration`, `Ghost`, and `CLEAN`.
 
 ### Core Governing Equations
 The simulator continuously computes and validates key acoustic imaging limits:

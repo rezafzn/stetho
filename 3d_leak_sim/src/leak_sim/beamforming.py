@@ -11,11 +11,12 @@ from leak_sim.constants import (
     ARRAY_ORIGIN_M,
     P_REF_PA,
     R0_M,
+    SCAN_PLANE_X_M,
+    SCAN_STANDOFF_M,
     SCAN_Y_MAX_M,
     SCAN_Y_MIN_M,
     SCAN_Z_MAX_M,
     SCAN_Z_MIN_M,
-    STAND_OFF_M,
 )
 from leak_sim.coords import world_to_array_uv_m
 
@@ -35,7 +36,7 @@ def steering_matrix(
     mic_xyz: np.ndarray,
     f_hz: float,
     c_sound_m_s: float,
-    r_ref_m: float = STAND_OFF_M,
+    r_ref_m: float = SCAN_STANDOFF_M,
     weights: np.ndarray | None = None,
 ) -> np.ndarray:
     """g_m(q) = w_m * (r_m(q) / r_ref) * exp(−j k r_m(q)), shape (Q, M)."""
@@ -80,7 +81,7 @@ def source_referred_db(
     power: np.ndarray,
     steering: np.ndarray,
     alpha_db_per_m: float = ALPHA_DB_PER_M,
-    stand_off_m: float = STAND_OFF_M,
+    stand_off_m: float = SCAN_STANDOFF_M,
     r0_m: float = R0_M,
 ) -> np.ndarray:
     """Convert distortionless DAS power to source-referred dB SPL at r0.
@@ -134,7 +135,7 @@ def build_scan_grid(n: int) -> ScanGrid:
     vv, uu = np.meshgrid(v_sorted, u_sorted, indexing="ij")  # (n_v, n_u)
     yy = ARRAY_ORIGIN_M[1] - vv
     zz = uu + ARRAY_ORIGIN_M[2]
-    xx = np.zeros_like(yy)
+    xx = np.full_like(yy, SCAN_PLANE_X_M)
     xyz = np.stack([xx, yy, zz], axis=-1)
     return ScanGrid(
         n=n,
@@ -243,7 +244,7 @@ class Beamformer:
         r = np.maximum(np.linalg.norm(delta, axis=1), 1e-4)
         k = 2.0 * np.pi * self.f_hz / self.c_sound_m_s
         # Match receive spreading so the PSF peak is 1 after DAS focusing.
-        return ((STAND_OFF_M / r) * np.exp(-1j * k * r)).astype(np.complex128)
+        return ((SCAN_STANDOFF_M / r) * np.exp(-1j * k * r)).astype(np.complex128)
 
     def _psf_power(self, source_xyz: np.ndarray, use_dr: bool) -> np.ndarray:
         p = self._unit_source_pressure(source_xyz)
@@ -296,7 +297,7 @@ class Beamformer:
         cannot be mistaken for a grating lobe on the can in the window.
         """
         ys = np.linspace(y_min_m, y_max_m, n_y)
-        xyz = np.column_stack([np.zeros(n_y), ys, np.full(n_y, z_m)])
+        xyz = np.column_stack([np.full(n_y, SCAN_PLANE_X_M), ys, np.full(n_y, z_m)])
         steering = steering_matrix(xyz, self.mic_xyz, self.f_hz, self.c_sound_m_s)
         use_dr = self.algorithm in ("dr", "clean")
         power = das_power_snapshots(snapshots, steering, use_dr=use_dr)
@@ -354,7 +355,7 @@ class Beamformer:
             background = float(np.median(visible))
         loc_err = None
         if source_xyz is not None:
-            # Compare on the inspection plane (project source X to 0).
+            # Compare on the can-surface scan plane (Y, Z); X is fixed at SCAN_PLANE_X_M.
             dy = float(peak_xyz[1] - source_xyz[1])
             dz = float(peak_xyz[2] - source_xyz[2])
             loc_err = 1000.0 * float(np.hypot(dy, dz))
