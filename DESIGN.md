@@ -1,6 +1,6 @@
 # DESIGN.md — Stetho Design System
 
-> **Status:** Active — core tokens applied to `3d_leak_sim/web/css/app.css`.
+> **Status:** Active — applied across `3d_leak_sim/web/index.html`, `css/app.css`, `js/app.js`, `js/detection_tab.js`, and `js/custom_select.js`.
 
 This document defines the visual language for **Stetho** (3D Can Leak Simulation & Acoustic Detection UI). It blends:
 - The **layered charcoal precision card aesthetic** (crisp `1px` hairlines, compact status pills, discrete cell/timeline data visualizations, calm semantic color accents, high-contrast action hierarchy).
@@ -146,53 +146,108 @@ font-variant-numeric: tabular-nums;
 ## 5. Core Component Patterns
 
 ### 5.1 Chrome-Style Tabs (Primary & Sidebar)
-- **Strip:** `--bg-strip` (`#050505`), bottom shelf `3px solid var(--bg-surface)` (`#1a1a1a`) with `box-shadow: 0 1px 0 var(--border-subtle)`.
-- **Inactive tab:** transparent, `--text-secondary`, fading `1px` vertical divider (`--border-tab-sep`) between adjacent inactive tabs, rounded ghost hover pill (`--bg-hover-ghost`).
-- **Active tab:** `--bg-surface` (`#1a1a1a`), `--text-primary`, `--rim-tab` top inner highlight, active icon tinted `--ok`, concave `radial-gradient` bottom fillets (`10px` topbar / `8px` sidebar) flowing seamlessly into the `3px` shelf bar.
-- **Dimensions:** Topbar `height: 34px`, `min-width: 136px`, `radius: 9px 9px 0 0`. Sidebar `height: 30px`, `flex: 1`, `radius: 8px 8px 0 0`.
+- **Topbar (`Simulation` / `Detection`):**
+  - Strip: `--bg-strip` (`#050505`), bottom shelf `3px solid var(--bg-surface)` (`#1a1a1a`) with `box-shadow: 0 1px 0 var(--border-subtle)`.
+  - Dimensions: `height: 34px`, `min-width: 136px`, `border-radius: 9px 9px 0 0`, `10px` concave `radial-gradient` bottom fillets.
+- **Sidebar (`Object` / `Sensor` in Detection):**
+  - Strip: **`transparent`** (blends seamlessly into `--bg-panel: #0d0e10` — no recessed black box), edge-to-edge bleed (`margin: 0 -12px; padding: 2px 12px 0;`), bottom shelf `3px solid var(--bg-surface)` (`#1a1a1a`) with `box-shadow: 0 1px 0 var(--border-hairline)`.
+  - Dimensions: `height: 30px`, `flex: 1`, `border-radius: 8px 8px 0 0`, `8px` concave `radial-gradient` bottom fillets.
+- **Shared states:**
+  - Inactive tab: transparent, `--text-secondary`, fading `1px` vertical divider (`--border-tab-sep`) between adjacent inactive tabs, rounded ghost hover pill (`--bg-hover-ghost`).
+  - Active tab: `--bg-surface` (`#1a1a1a`), `--text-primary`, `--rim-tab` top inner highlight, active inline SVG icon tinted `--ok` (`#4cc38a`).
+  - Accessibility: `role="tablist"`, `role="tab"`, `aria-selected`, `:focus-visible` outline (`2px solid var(--ok); outline-offset: -2px`).
 
-### 5.2 Elevated Precision Cards
-- Background `--bg-card` (`#121316`), `border: 1px solid var(--border-hairline)`, `border-radius: var(--radius-xl)`, `box-shadow: var(--rim-soft)`.
-- Header row: left icon + card title (`--text-card-title`), right metadata or action (`--text-label`, `--text-muted`).
-- Internal dividers: `1px solid var(--border-hairline)`.
+### 5.2 Elevated Precision Cards & Controls Rhythm
+- **Cards (`.detect-status-card`, `.kpi-card`, `.settings-accordion`):** `--bg-card` (`#121316`), `border: 1px solid var(--border-hairline)`, `border-radius: var(--radius-lg)` (`10px`), `box-shadow: var(--rim-soft)`.
+- **Controls sidebar (`.controls`):** generous breathing room (`padding: 14px 16px 24px`), section headers (`h2`) separated by `margin: 18px 0 12px; padding-top: 14px; border-top: 1px solid var(--border-hairline);` (`:first-child` omits top border/margin).
+- **Peak badge (`.maxdb-badge`):** `--bg-card`, `--radius-md`, `--rim-soft`. Alert state uses `--bad-soft`, `--bad-border`, and `--bad` text (no flat dark-red overrides).
+- **Log entries (`.detect-log-list li`):** `5px 0` padding with subtle bottom hairline (`rgba(255, 255, 255, 0.035)`). Status badges (`.log-badge`) use semantic soft fills/borders (`--ok`, `--bad`, `--warn`, `--info`).
 
 ### 5.3 Status Pills & Chips
 - `border-radius: var(--radius-pill)`, `padding: 3px 9px`, `font-size: var(--text-label)`, `font-weight: 500`.
 - Uses matching tinted background + border + solid text from Section 2.4 (e.g., `PASS` uses `--ok`, `LEAK` uses `--bad`, `BUDGET_OPEN` uses `--warn`).
 
-### 5.4 Buttons & Segmented Controls
+### 5.4 Buttons, Checkboxes & Viewport HUD
 - **Secondary / Default:** `--bg-surface` (`#1a1a1a`), `border: 1px solid var(--border-subtle)`, `border-radius: var(--radius-sm)`, subtle `--rim-soft`. Hover shifts to `--bg-surface-hover` and `--border-strong`.
 - **Ghost / Toolbar:** transparent background, `--text-secondary`, hover fills `--bg-hover-ghost`.
-- **Primary High-Contrast CTA:** `--cta-bg` (`#f2f3f5`), `--text-on-inverse` (`#0b0c0e`), `border-radius: var(--radius-md)`, `font-weight: 600`. Use sparingly (at most one primary action per group).
-- **Segmented Toggle (e.g. `0.5x | 1x | 2x`):** recessed pill container (`--bg-recessed`) with `--bg-surface` active segment and `--rim-tab`.
+- **Primary High-Contrast CTA (`#btn-run`, `#t2-run`):** `--cta-bg` (`#f2f3f5`), `--text-on-inverse` (`#0b0c0e`), `border-radius: var(--radius-sm)`, `font-weight: 600`. Use sparingly (at most one primary action per group).
+- **Checkboxes:** `14px × 14px`, `accent-color: var(--info)`, `cursor: pointer`, `gap: 8px` with label.
+- **Viewport HUD toggle chips (`.toggles label`):** translucent `rgba(13, 14, 16, 0.78)` with `border: 1px solid var(--border-hairline)`, `border-radius: var(--radius-sm)`, `padding: 4px 8px`, `backdrop-filter: blur(6px)`.
+- **Segmented Toggle (planned, e.g. `0.5x | 1x | 2x`):** recessed pill container (`--bg-recessed`) with `--bg-surface` active segment and `--rim-tab`.
 
 ### 5.5 Floating Popover / Inspection Tooltip
 - Background `--bg-popover` (`#1b1c1f`), `border-radius: var(--radius-lg)`, `box-shadow: var(--shadow-popover)`.
 - Header with semantic icon + title + optional inline action (`Retry` / `Pin`), concise 1–2 line description, bottom row of tabular metadata (`2.8s · 84.2 dB · err 3.1 mm`).
 
 ### 5.6 Data Visualization Primitives (Adapted for Stetho)
-- **Discrete Cell Grid (Waffle Meter):** rounded square cells (`border-radius: 3px`, `2px–3px` gap) colored by semantic category with a subtle dashed threshold line and muted empty cells. Directly reusable for **64-channel mic array health**, **conveyor lot pass/leak history**, or **processing buffer load**.
-- **Timeline / Budget Strips:** rounded bar segments (`border-radius: 5px`) using semantic fills + `--pattern-hatch` for waiting/idle intervals + crisp `--info` vertical playhead line. Directly reusable for **kicker timing budget (`T_need` vs `T_available`)**.
-- **Stacked Proportional Bar:** slim `6px` rounded bar with legend dots below showing tabular values (e.g., pass / leak / pending breakdown).
+- **Discrete Cell Grid (Waffle Meter — planned):** rounded square cells (`border-radius: 3px`, `2px–3px` gap) colored by semantic category with a subtle dashed threshold line and muted empty cells. Directly reusable for **64-channel mic array health**, **conveyor lot pass/leak history**, or **processing buffer load**.
+- **Timeline / Budget Strips (planned):** rounded bar segments (`border-radius: 5px`) using semantic fills + `--pattern-hatch` for waiting/idle intervals + crisp `--info` vertical playhead line. Directly reusable for **kicker timing budget (`T_need` vs `T_available`)**.
+- **Stacked Proportional Bar (planned):** slim `6px` rounded bar with legend dots below showing tabular values (e.g., pass / leak / pending breakdown).
+
+### 5.7 Semantic Gradient Sliders
+- **Structure (never use negative margins):** Every slider wraps its label and readout inside `<span class="slider-head"><span class="slider-label">…</span><span class="slider-val mono">…</span></span>` above the `<input type="range">`, with `gap: 9px; margin-bottom: 16px;` (`7px` / `12px` under `760px` height).
+- **Track & Thumb (flat, zero shadows):**
+  - Track: `height: 6px`, `border-radius: 999px`, `border: none`, **zero `box-shadow`**.
+  - Masking: full-scale left-to-right gradient (`--slider-grad`) layered under a dynamic `--pct` dark overlay (`linear-gradient(to right, transparent var(--pct), rgba(10, 10, 12, 0.84) var(--pct))`) so the visible color always matches the true scale position. Synced via `syncSliderVisual(el)` on drag, initial config load, and live WebSocket state updates.
+  - Thumb: `14px × 14px` circle, `background: var(--text-primary)`, `border: 2px solid var(--bg-panel)`, **zero `box-shadow`**, subtle `transform: scale(1.14)` on hover/active.
+  - Focus: `outline: 2px solid var(--ok); outline-offset: 4px;` on `:focus-visible` only.
+- **Color Semantics (Left → Right):**
+
+| Slider ID | Control | Gradient | Meaning |
+|---|---|---|---|
+| `#sl-prob` | Leak probability | `#4cc38a` → `#e5a93c` → `#f05a5f` | `0%` green (no leak / good) → `100%` red (all leak / bad) |
+| `#sl-snr` | SNR | `#f05a5f` → `#e5a93c` → `#4cc38a` | `0 dB` noisy (bad) → `40 dB` clean (good) |
+| `#sl-speed` | Belt speed | `#4cc38a` → `#5b9dff` → `#e5a93c` | Calm speed → fast / tighter timing budget |
+| `#sl-pitch` | Can pitch | `#e5a93c` → `#5b9dff` → `#4cc38a` | Tight spacing → generous margin |
+| `#sl-spl` | Leak SPL | `#5b9dff` → `#e5a93c` → `#f05a5f` | Faint leak → severe high-SPL leak |
+| `#sl-th`, `#t2-sl-th` | Threshold | `#5b9dff` → `#e5a93c` → `#f05a5f` | Sensitive → nominal → strict |
+| `#sl-pz` | Pinhole height | `#2cc990` → `#5b9dff` | Neutral vertical position |
+| `#sl-pa` | Pinhole angle | `#9c7ce8` → `#5b9dff` → `#9c7ce8` | Symmetric around `0°` facing array |
+| `#t2-sl-dr` | Dynamic range | `#5b9dff` → `#2cc990` | Narrow → wide display span |
+
+### 5.8 Custom Floating Dropdowns (`custom_select.js`)
+- **Rule:** Never render native OS `<select>` popup menus. Every `<select>` in the front-end is progressively enhanced by `initCustomSelects(document)` in `3d_leak_sim/web/js/custom_select.js`, which keeps the underlying `<select>` value, `change` events, and setter-intercepted WebSocket updates intact.
+- **Trigger (`.cselect-trigger`):** `--bg-surface` (`#1a1a1a`), `1px solid var(--border-subtle)`, `--radius-sm` (`6px`), `--rim-soft`, custom rotating chevron SVG (`12px`, rotates `180°` when open). No focus outline on mouse click (`:focus-visible` uses `2px solid var(--ok)`). Compact variant (`.cselect-compact`) used inside `.detect-log-tools`.
+- **Menu (`.cselect-menu`):** Appended to `document.body` (`position: fixed; z-index: 9999;`) so it is never clipped by scrolling sidebars or accordions. Uses `--bg-popover` (`#1b1c1f`), `--radius-lg` (`10px`), `padding: 4px`, elevated popover shadow (`0 12px 32px rgba(0, 0, 0, 0.58), 0 0 0 1px var(--border-strong), var(--rim-tab)`). Auto-flips above trigger when constrained vertically; closes on outside click, resize, or external scroll.
+- **Options (`.cselect-option`):** `--radius-sm`, `7px 10px` padding, rounded ghost hover pill (`--bg-hover-ghost`), `--ok` checkmark SVG on the selected option. Full keyboard support (`ArrowUp`, `ArrowDown`, `Home`, `End`, `Enter`, `Space`, `Escape`).
+- **Upgraded selects:** `#sel-algo` (Simulation → Algorithm), `#t2-sel-band` (Detection → Frequency band), `#t2-sel-algo` (Detection → Algorithm), `#t2-log-filter` (Detection → System Log filter).
+
+### 5.9 Collapsible Settings Accordion Card
+- **Container (`.settings-accordion`):** `--bg-card` (`#121316`), `border: 1px solid var(--border-hairline)`, `border-radius: var(--radius-lg)`, `box-shadow: var(--rim-soft)`, `overflow: hidden`.
+- **Header (`.settings-toggle`):** Left inline sliders icon + label, right chevron SVG rotating `180°` when `.open`, `aria-expanded` and `aria-controls` synced on click. Subtle hairline divider under header only while open.
+- **Body (`.detect-settings`):** Animates smoothly via `grid-template-rows: 0fr` → `1fr` + `opacity` (no JS height measurements).
+
+### 5.10 Custom Floating Tooltips (Compact Micro-Tooltips)
+- **Rule:** Never rely on native browser OS `title="..."` tooltip popups. Convert `[title]` attributes to `data-tooltip` and remove `title` so OS yellow/white/unthemed tooltips never appear.
+- **Container (`.ui-tooltip`):** Single shared element appended to `document.body` (`position: fixed; z-index: 10000; pointer-events: none;`), `max-width: 260px`, `padding: 6px 10px`, `--bg-popover` (`#1b1c1f`), `--radius-sm` (`6px`), `--shadow-popover`.
+- **Typography:** `font-family: var(--font-sans)`, `font-size: 11.5px`, `font-weight: 400`, `line-height: 1.35`, `color: var(--text-primary)`.
+- **Positioning & Motion:** Centered horizontally over the trigger (clamped `8px` from viewport edges), auto-flips between `data-side="top"` and `data-side="bottom"` with a `7px` gap. Appears after `260ms` on hover (immediately on keyboard `focus`), fades + slides `3px` (`opacity 110ms ease, transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1)`).
+- **Dismissal & Accessibility:** Assigns `role="tooltip"` and wires `aria-describedby` to the active trigger. Dismisses immediately on `pointerleave`, `pointerdown`, `blur`, `scroll`, `resize`, or `Escape`.
 
 ---
 
 ## 6. Motion & Interaction
 
-- **Duration:** `120ms–160ms` for hover/tab/focus transitions; `ease` timing curve.
+- **Micro-interactions (hover, tab switch, focus):** `110ms–160ms ease`.
+- **Structural reveals (chevrons, accordion expand, dropdown popover):** `130ms–220ms cubic-bezier(0.2, 0.8, 0.2, 1)`.
 - **No decorative animations:** Never pulse, bounce, or glow live telemetry indicators unless indicating an active hardware fault.
-- **Focus visible:** `outline: 2px solid var(--ok); outline-offset: -2px;` on interactive controls and tabs.
+- **Focus visible:** `outline: 2px solid var(--ok); outline-offset: -2px;` (`4px` offset for range tracks) on keyboard focus only — never on mouse click.
 
 ---
 
-## 7. Review Checklist (Before Applying Tokens)
+## 7. Implementation Status & Open Follow-Ups
 
-Please confirm or adjust the following before migrating `app.css` and `detection_tab.js`:
+### Implemented
+- [x] Core surface, border, rim-highlight, text, and semantic color tokens in `app.css`.
+- [x] All-sans-serif typography (`Inter` + `tabular-nums`), including `<canvas>` axis and colorbar labels.
+- [x] Chrome-style topbar tabs (`Simulation` / `Detection`) and seamless transparent-strip sidebar subtabs (`Object` / `Sensor`).
+- [x] High-contrast `--cta-bg` primary buttons (**Play** / **Run**).
+- [x] Flat, zero-shadow semantic gradient sliders with proper `.slider-head` spacing (no label overlap).
+- [x] Custom floating dropdown enhancer (`custom_select.js`) applied to all 4 `<select>` elements.
+- [x] Collapsible **Settings** accordion card on the Detection page.
+- [x] Spacing audit across controls sidebar, viewport HUD chips, detection cards, telemetry rail, and log badges.
 
-- [ ] **Surface brightness:** Are `#0d0e10` (panels), `#121316` (cards), and `#1a1a1a` (active Chrome tabs/raised controls) the right contrast step against `#000000` (3D viewport)?
-- [ ] **Muted text contrast:** Keep `--text-muted: #747984` (closer to reference look) or brighten to `#8a8f9a` for stricter readability?
-- [ ] **Border radius:** Adopt `--radius-xl: 12px` for cards (like the reference) or keep tighter `6px–8px` workstation corners?
-- [ ] **High-contrast CTA:** Want the crisp white primary CTA button (`#f2f3f5` bg / `#0b0c0e` text) for **Play / Run** or keep all buttons dark?
-- [ ] **Accent mapping:** Confirm emerald (`--ok`), coral (`--bad`), amber (`--warn`), cobalt (`--info`), plus optional category hues (`--cat-teal`, `--cat-violet`, `--cat-magenta`).
-- [ ] **Waffle / Timeline additions:** Should we plan discrete cell grids for **64-mic array health** and a hatched timing bar for **`T_need` vs `T_available`** in a follow-up step?
-- [ ] **`AGENT.md` sync:** Note that `AGENT.md` currently still mentions `JetBrains Mono`; update it when you approve the sans-serif-only standard.
+### Open Follow-Ups
+- [ ] **Muted text contrast:** Keep `--text-muted: #747984` or brighten to `#8a8f9a` (~5.3:1) for stricter WCAG AA on small metadata labels.
+- [ ] **Waffle / Timeline additions:** Add discrete cell grid for **64-mic array health** and hatched timing bar for **`T_need` vs `T_available`**.
+- [ ] **`AGENT.md` sync:** Update `AGENT.md` (which still mentions `JetBrains Mono`) to match the sans-serif-only standard.

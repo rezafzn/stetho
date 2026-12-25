@@ -7,32 +7,80 @@
     <title>Acoustic beamforming simulator</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap"
-        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
     <style>
         :root {
             color-scheme: dark;
+            /* Surfaces (DESIGN.md) */
             --bg-canvas: #000000;
-            --bg-panel: #0a0a0a;
-            --bg-raised: #141414;
-            --bg-active: #1f1f1f;
+            --bg-strip: #050505;
+            --bg-recessed: #0a0a0c;
+            --bg-panel: #0d0e10;
+            --bg-card: #121316;
+            --bg-raised: #121316;
+            --bg-surface: #1a1a1a;
+            --bg-surface-hover: #222327;
+            --bg-active: #1a1a1a;
+            --bg-popover: #1b1c1f;
+            --bg-hover-ghost: rgba(255, 255, 255, 0.07);
+
+            /* Borders & top-rim highlights */
+            --border-hairline: rgba(255, 255, 255, 0.07);
             --border-subtle: rgba(255, 255, 255, 0.11);
-            --border-strong: rgba(255, 255, 255, 0.22);
-            --text-primary: #f4f4f4;
-            --text-secondary: #b0b0b0;
-            --text-muted: #8a8a8a;
-            --accent: #f4f4f4;
-            --accent-dim: rgba(255, 255, 255, 0.12);
-            --semantic-ok: #4cc38a;
-            --semantic-warn: #e5a93c;
-            --semantic-bad: #f05a5f;
-            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-            --radius: 6px;
-            --radius-sm: 4px;
+            --border-strong: rgba(255, 255, 255, 0.20);
+            --border-tab-sep: rgba(255, 255, 255, 0.16);
+            --rim-soft: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            --rim-tab: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+            /* Text */
+            --text-primary: #f2f3f5;
+            --text-secondary: #a4a9b3;
+            --text-muted: #747984;
+            --text-on-inverse: #0b0c0e;
+
+            /* Semantic & categorical accents */
+            --accent: #f2f3f5;
+            --accent-dim: rgba(255, 255, 255, 0.09);
+            --ok: #4cc38a;
+            --ok-soft: rgba(76, 195, 138, 0.14);
+            --ok-border: rgba(76, 195, 138, 0.30);
+            --warn: #e5a93c;
+            --warn-soft: rgba(229, 169, 60, 0.14);
+            --warn-border: rgba(229, 169, 60, 0.32);
+            --bad: #f05a5f;
+            --bad-soft: rgba(240, 90, 95, 0.14);
+            --bad-border: rgba(240, 90, 95, 0.32);
+            --info: #5b9dff;
+            --info-soft: rgba(91, 157, 255, 0.14);
+            --info-border: rgba(91, 157, 255, 0.30);
+            --cat-teal: #2cc990;
+            --cat-violet: #9c7ce8;
+            --cat-magenta: #c062d6;
+            --cta-bg: #f2f3f5;
+            --semantic-ok: var(--ok);
+            --semantic-warn: var(--warn);
+            --semantic-bad: var(--bad);
+
+            /* Typography (DESIGN.md: sans-serif everywhere + tabular numerals) */
+            --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-mono: var(--font-sans);
+
+            /* Radii */
+            --radius-xs: 3px;
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 10px;
+            --radius-xl: 12px;
+            --radius-pill: 999px;
+            --radius: var(--radius-lg);
+
+            /* Elevation */
+            --shadow-card: var(--rim-soft);
+            --shadow-active-tab: var(--rim-tab);
+            --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong), var(--rim-tab);
+
             --scrollbar-thumb: rgba(255, 255, 255, 0.18);
-            --scrollbar-thumb-hover: rgba(255, 255, 255, 0.34);
+            --scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
         }
 
         /* Sleek, unobtrusive dark scrollbars everywhere */
@@ -80,7 +128,7 @@
 
         .tabular {
             font-variant-numeric: tabular-nums;
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
         }
 
         /* App Shell */
@@ -91,17 +139,17 @@
             overflow: hidden;
         }
 
-        /* Top Bar (compact, no horizontal scrollbar) */
+        /* Top Bar (DESIGN.md recessed strip + shelf) */
         .topbar {
-            min-height: 48px;
-            background: var(--bg-panel);
+            min-height: 50px;
+            background: var(--bg-strip);
             border-bottom: 1px solid var(--border-subtle);
-            padding: 6px 14px;
+            padding: 8px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 8px 12px;
+            gap: 10px 14px;
         }
 
         .brand {
@@ -115,17 +163,18 @@
             width: 28px;
             height: 28px;
             border-radius: var(--radius-sm);
-            background: var(--bg-raised);
-            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--rim-soft);
             display: flex;
             align-items: center;
             justify-content: center;
-            color: var(--accent);
+            color: var(--text-primary);
         }
 
         .brand-title {
             font-size: 14px;
-            font-weight: 500;
+            font-weight: 600;
             color: var(--text-primary);
             letter-spacing: -0.01em;
             white-space: nowrap;
@@ -137,8 +186,8 @@
             align-items: center;
             gap: 4px;
             padding: 4px 8px;
-            background: var(--bg-canvas);
-            border: 1px solid var(--border-subtle);
+            background: var(--bg-recessed);
+            border: 1px solid var(--border-hairline);
             border-radius: var(--radius-sm);
             flex-shrink: 0;
         }
@@ -175,11 +224,11 @@
             gap: 4px;
         }
 
-        /* Buttons */
+        /* Buttons (DESIGN.md raised surface + high-contrast active state) */
         .btn {
-            height: 28px;
-            padding: 0 10px;
-            background: var(--bg-raised);
+            height: 30px;
+            padding: 0 11px;
+            background: var(--bg-surface);
             color: var(--text-secondary);
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-sm);
@@ -189,34 +238,47 @@
             cursor: pointer;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 6px;
             white-space: nowrap;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-            transition: background 0.12s, color 0.12s, border-color 0.12s;
+            box-shadow: var(--rim-soft);
+            transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
         }
 
         .btn:hover {
-            background: var(--bg-active);
+            background: var(--bg-surface-hover);
             color: var(--text-primary);
             border-color: var(--border-strong);
         }
 
+        .btn:focus-visible {
+            outline: 2px solid var(--ok);
+            outline-offset: -1px;
+        }
+
         .btn.active {
-            background: var(--accent-dim);
-            color: var(--accent);
-            border-color: rgba(255, 255, 255, 0.42);
+            background: var(--cta-bg);
+            color: var(--text-on-inverse);
+            border-color: var(--cta-bg);
             box-shadow: none;
+            font-weight: 600;
+        }
+
+        .btn.active:hover {
+            background: #ffffff;
+            border-color: #ffffff;
+            color: var(--text-on-inverse);
         }
 
         .btn-sm {
-            height: 24px;
-            padding: 0 8px;
-            font-size: 11px;
+            height: 26px;
+            padding: 0 9px;
+            font-size: 11.5px;
         }
 
         .icon-box {
-            width: 16px;
-            height: 16px;
+            width: 14px;
+            height: 14px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -228,7 +290,7 @@
             flex: 1;
             min-height: 0;
             display: grid;
-            grid-template-columns: 260px minmax(420px, 1fr) 348px;
+            grid-template-columns: 276px minmax(440px, 1fr) 364px;
             background: var(--bg-canvas);
         }
 
@@ -238,18 +300,18 @@
             border-right: 1px solid var(--border-subtle);
             overflow-y: auto;
             overflow-x: hidden;
-            padding: 12px 14px;
+            padding: 14px 16px 24px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 14px;
         }
 
         .param-section {
             display: flex;
             flex-direction: column;
-            gap: 7px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid var(--border-subtle);
+            gap: 10px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-hairline);
         }
 
         .param-section:last-child {
@@ -258,28 +320,42 @@
         }
 
         .section-title {
-            font-size: 12px;
-            font-weight: 500;
-            color: var(--text-primary);
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 4px;
+            gap: 8px;
+            margin-bottom: 2px;
         }
 
         .ctrl-row {
             display: flex;
             flex-direction: column;
-            gap: 4px;
-            min-height: 32px;
+            gap: 7px;
+            min-height: 30px;
             justify-content: center;
+        }
+
+        .export-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+
+        .export-grid .btn {
+            width: 100%;
         }
 
         .ctrl-head {
             display: flex;
-            align-items: center;
+            align-items: baseline;
             justify-content: space-between;
             gap: 8px;
+            line-height: 1.2;
         }
 
         .ctrl-label {
@@ -288,81 +364,354 @@
         }
 
         .ctrl-val {
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
             font-variant-numeric: tabular-nums;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 500;
             color: var(--text-primary);
+            white-space: nowrap;
         }
 
+        /* Flat semantic gradient sliders (DESIGN.md 5.7) */
         input[type="range"] {
+            --pct: 50%;
+            --slider-grad: linear-gradient(90deg, var(--info) 0%, var(--ok) 100%);
             -webkit-appearance: none;
             appearance: none;
             width: 100%;
-            height: 4px;
-            background: #2a2a2a;
-            border-radius: 2px;
+            height: 6px;
+            border-radius: 999px;
+            border: none;
             outline: none;
             cursor: pointer;
+            background:
+                linear-gradient(to right, transparent var(--pct), rgba(10, 10, 12, 0.84) var(--pct)),
+                var(--slider-grad);
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: transparent;
         }
 
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 13px;
-            height: 13px;
+            width: 14px;
+            height: 14px;
+            margin-top: -4px;
             border-radius: 50%;
-            background: var(--accent);
+            background: var(--text-primary);
             border: 2px solid var(--bg-panel);
+            box-shadow: none;
             cursor: pointer;
-            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            transition: transform 120ms ease;
         }
 
-        input[type="range"]::-webkit-slider-thumb:hover {
-            transform: scale(1.12);
-            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+        input[type="range"]:hover::-webkit-slider-thumb,
+        input[type="range"]:active::-webkit-slider-thumb {
+            transform: scale(1.14);
         }
 
-        input[type="range"]:focus-visible::-webkit-slider-thumb {
-            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.32);
+        input[type="range"]::-moz-range-track {
+            height: 6px;
+            border-radius: 999px;
+            background: transparent;
+            border: none;
         }
 
         input[type="range"]::-moz-range-thumb {
-            width: 13px;
-            height: 13px;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
-            background: var(--accent);
+            background: var(--text-primary);
             border: 2px solid var(--bg-panel);
+            box-shadow: none;
             cursor: pointer;
+            transition: transform 120ms ease;
         }
+
+        input[type="range"]:hover::-moz-range-thumb,
+        input[type="range"]:active::-moz-range-thumb {
+            transform: scale(1.14);
+        }
+
+        input[type="range"]:focus-visible {
+            outline: 2px solid var(--ok);
+            outline-offset: 4px;
+        }
+
+        /* Semantic slider gradients */
+        #rngM { --slider-grad: linear-gradient(90deg, #5b9dff 0%, #4cc38a 100%); }
+        #rngD { --slider-grad: linear-gradient(90deg, #2cc990 0%, #5b9dff 100%); }
+        #rngFreq { --slider-grad: linear-gradient(90deg, #5b9dff 0%, #9c7ce8 55%, #c062d6 100%); }
+        #rngZ { --slider-grad: linear-gradient(90deg, #2cc990 0%, #5b9dff 100%); }
+        #rngDz { --slider-grad: linear-gradient(90deg, #9c7ce8 0%, #5b9dff 50%, #9c7ce8 100%); }
+        #rngDyn { --slider-grad: linear-gradient(90deg, #5b9dff 0%, #2cc990 100%); }
+        #rngDualSpacing { --slider-grad: linear-gradient(90deg, #e5a93c 0%, #5b9dff 50%, #4cc38a 100%); }
+        #rngSrc2Lvl { --slider-grad: linear-gradient(90deg, #5b9dff 0%, #e5a93c 60%, #f05a5f 100%); }
+        #rngSnr { --slider-grad: linear-gradient(90deg, #f05a5f 0%, #e5a93c 48%, #4cc38a 100%); }
+        #rngWallR { --slider-grad: linear-gradient(90deg, #4cc38a 0%, #e5a93c 55%, #f05a5f 100%); }
+        #rngPosErr { --slider-grad: linear-gradient(90deg, #4cc38a 0%, #e5a93c 50%, #f05a5f 100%); }
+        #rngPhaseErr { --slider-grad: linear-gradient(90deg, #4cc38a 0%, #e5a93c 50%, #f05a5f 100%); }
+        #rngCleanGain { --slider-grad: linear-gradient(90deg, #5b9dff 0%, #2cc990 100%); }
+        #rngCleanIter { --slider-grad: linear-gradient(90deg, #5b9dff 0%, #4cc38a 100%); }
 
         select {
             width: 100%;
             height: 32px;
-            background: var(--bg-raised);
+            background: var(--bg-surface);
             color: var(--text-primary);
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-sm);
+            box-shadow: var(--rim-soft);
             padding: 0 8px;
             font-family: var(--font-sans);
             font-size: 12px;
+            font-weight: 500;
             outline: none;
             cursor: pointer;
+            transition: background-color 140ms ease, border-color 140ms ease;
         }
 
-        select:focus {
-            border-color: var(--accent);
+        select:hover {
+            background: var(--bg-surface-hover);
+            border-color: var(--border-strong);
         }
 
-        /* Segmented Controls */
+        select:focus-visible {
+            outline: 2px solid var(--ok);
+            outline-offset: -1px;
+        }
+
+        /* Styled File Input (DESIGN.md raised surface) */
+        input[type="file"] {
+            width: 100%;
+            font-family: var(--font-sans);
+            font-size: 11.5px;
+            color: var(--text-muted);
+            background: var(--bg-recessed);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-sm);
+            padding: 3px 6px 3px 3px;
+            cursor: pointer;
+            transition: border-color 140ms ease;
+        }
+
+        input[type="file"]:hover {
+            border-color: var(--border-subtle);
+        }
+
+        input[type="file"]::file-selector-button {
+            margin-right: 8px;
+            height: 24px;
+            padding: 0 10px;
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-xs);
+            box-shadow: var(--rim-soft);
+            font-family: var(--font-sans);
+            font-size: 11.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 140ms ease, border-color 140ms ease;
+        }
+
+        input[type="file"]::file-selector-button:hover {
+            background: var(--bg-surface-hover);
+            border-color: var(--border-strong);
+        }
+
+        /* Custom Floating Dropdowns (DESIGN.md 5.8 popover style) */
+        .cselect-native {
+            position: absolute !important;
+            width: 1px !important;
+            height: 1px !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            overflow: hidden !important;
+        }
+
+        .cselect {
+            position: relative;
+            width: 100%;
+        }
+
+        .cselect-trigger {
+            width: 100%;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--rim-soft);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.2;
+            padding: 0 10px;
+            cursor: pointer;
+            white-space: nowrap;
+            user-select: none;
+            transition: border-color 140ms ease, background-color 140ms ease;
+        }
+
+        .cselect-trigger:hover,
+        .cselect.open .cselect-trigger {
+            background: var(--bg-surface-hover);
+            border-color: var(--border-strong);
+        }
+
+        .cselect-trigger:focus {
+            outline: none;
+        }
+
+        .cselect-trigger:focus-visible {
+            outline: 2px solid var(--ok);
+            outline-offset: -1px;
+        }
+
+        .cselect-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: left;
+        }
+
+        .cselect-chevron {
+            color: var(--text-secondary);
+            flex-shrink: 0;
+            transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), color 140ms ease;
+        }
+
+        .cselect-trigger:hover .cselect-chevron,
+        .cselect.open .cselect-chevron {
+            color: var(--text-primary);
+        }
+
+        .cselect.open .cselect-chevron {
+            transform: rotate(180deg);
+        }
+
+        .cselect-menu {
+            position: fixed;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 4px;
+            background: var(--bg-popover);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58), 0 0 0 1px var(--border-strong), var(--rim-tab);
+            max-height: 320px;
+            overflow-y: auto;
+            opacity: 0;
+            transform: translateY(-4px);
+            transition: opacity 130ms ease, transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .cselect-menu[data-side="top"] {
+            transform: translateY(4px);
+        }
+
+        .cselect-menu.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .cselect-option {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 7px 10px;
+            background: transparent;
+            border: none;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-family: var(--font-sans);
+            font-size: 12px;
+            font-weight: 400;
+            line-height: 1.2;
+            text-align: left;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 110ms ease, color 110ms ease;
+        }
+
+        .cselect-option:hover,
+        .cselect-option.focused {
+            background: var(--bg-hover-ghost);
+            color: var(--text-primary);
+        }
+
+        .cselect-option.selected {
+            color: var(--text-primary);
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.045);
+        }
+
+        .cselect-option.selected:hover,
+        .cselect-option.selected.focused {
+            background: var(--bg-hover-ghost);
+        }
+
+        .cselect-check {
+            color: var(--ok);
+            opacity: 0;
+            flex-shrink: 0;
+        }
+
+        .cselect-option.selected .cselect-check {
+            opacity: 1;
+        }
+
+        /* Custom Floating Tooltips (DESIGN.md 5.10) */
+        .ui-tooltip {
+            position: fixed;
+            z-index: 10000;
+            max-width: 260px;
+            padding: 6px 10px;
+            background: var(--bg-popover);
+            color: var(--text-primary);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-popover);
+            font-family: var(--font-sans);
+            font-size: 11.5px;
+            font-weight: 400;
+            line-height: 1.35;
+            letter-spacing: 0;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(3px);
+            transition: opacity 110ms ease, transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
+            white-space: normal;
+        }
+
+        .ui-tooltip[data-side="bottom"] {
+            transform: translateY(-3px);
+        }
+
+        .ui-tooltip.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Segmented Controls (DESIGN.md recessed pill + raised surface) */
         .seg-control {
             display: grid;
             grid-auto-flow: column;
             grid-auto-columns: 1fr;
-            background: var(--bg-canvas);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
-            padding: 2px;
+            background: var(--bg-recessed);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+            padding: 3px;
             gap: 2px;
         }
 
@@ -370,24 +719,31 @@
             height: 24px;
             background: transparent;
             border: none;
-            border-radius: 3px;
+            border-radius: var(--radius-sm);
             color: var(--text-secondary);
             font-family: var(--font-sans);
             font-size: 11px;
             font-weight: 500;
             cursor: pointer;
-            transition: background 0.12s, color 0.12s;
+            transition: background-color 140ms ease, color 140ms ease;
             white-space: nowrap;
             padding: 0 6px;
         }
 
         .seg-btn:hover {
             color: var(--text-primary);
+            background: var(--bg-hover-ghost);
+        }
+
+        .seg-btn:focus-visible {
+            outline: 2px solid var(--ok);
+            outline-offset: -2px;
         }
 
         .seg-btn.active {
-            background: var(--bg-active);
-            color: var(--accent);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            box-shadow: var(--rim-tab);
         }
 
         /* Checkboxes / Toggles */
@@ -416,7 +772,7 @@
         }
 
         input[type="checkbox"] {
-            accent-color: var(--accent);
+            accent-color: var(--info);
             width: 14px;
             height: 14px;
             cursor: pointer;
@@ -428,8 +784,8 @@
             flex-direction: column;
             min-width: 0;
             min-height: 0;
-            padding: 10px 14px;
-            gap: 10px;
+            padding: 10px 12px 12px;
+            gap: 6px;
             overflow-y: auto;
             overflow-x: hidden;
         }
@@ -439,8 +795,8 @@
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 6px 10px;
-            min-height: 28px;
+            gap: 8px 12px;
+            min-height: 30px;
         }
 
         .viewport-title-group {
@@ -453,27 +809,28 @@
 
         .viewport-title {
             font-size: 13px;
-            font-weight: 500;
+            font-weight: 600;
             color: var(--text-primary);
             white-space: nowrap;
         }
 
         .cursor-readout {
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
             font-variant-numeric: tabular-nums;
             font-size: 11px;
+            font-weight: 500;
             color: var(--text-secondary);
-            background: var(--bg-panel);
-            border: 1px solid var(--border-subtle);
+            background: var(--bg-recessed);
+            border: 1px solid var(--border-hairline);
             border-radius: var(--radius-sm);
-            padding: 3px 8px;
+            padding: 4px 9px;
             white-space: nowrap;
         }
 
         .viewport-actions {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             flex-shrink: 0;
         }
 
@@ -484,19 +841,19 @@
 
         .canvas-pair {
             flex: 1;
-            min-height: 330px;
+            min-height: 340px;
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 154px;
-            grid-template-rows: minmax(210px, 1fr) 136px;
-            gap: 8px;
+            grid-template-columns: minmax(0, 1fr) 160px;
+            grid-template-rows: minmax(210px, 1fr) 140px;
+            gap: 6px;
         }
 
         .map-box {
             min-width: 0;
             min-height: 200px;
-            background: var(--bg-panel);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius);
+            background: var(--bg-card);
+            border: none;
+            border-radius: var(--radius-lg);
             position: relative;
             overflow: hidden;
         }
@@ -504,9 +861,9 @@
         .profile-y-box {
             min-width: 0;
             min-height: 200px;
-            background: var(--bg-panel);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius);
+            background: var(--bg-card);
+            border: none;
+            border-radius: var(--radius-lg);
             position: relative;
             overflow: hidden;
         }
@@ -514,28 +871,28 @@
         .profile-box {
             min-width: 0;
             min-height: 116px;
-            background: var(--bg-panel);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius);
+            background: var(--bg-card);
+            border: none;
+            border-radius: var(--radius-lg);
             position: relative;
             overflow: hidden;
         }
 
         .profile-corner {
-            background: var(--bg-panel);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius);
-            padding: 8px 10px;
+            background: var(--bg-card);
+            border: none;
+            border-radius: var(--radius-lg);
+            padding: 10px 12px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 4px;
+            gap: 6px;
             min-width: 0;
         }
 
         .corner-title {
             font-size: 11px;
-            font-weight: 500;
+            font-weight: 600;
             color: var(--text-primary);
         }
 
@@ -543,7 +900,7 @@
             display: flex;
             flex-direction: column;
             gap: 2px;
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
             font-variant-numeric: tabular-nums;
             font-size: 10.5px;
             color: var(--text-secondary);
@@ -566,40 +923,43 @@
         .telemetry-row {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
+            gap: 6px;
             flex-shrink: 0;
         }
 
         .telemetry-card {
-            background: var(--bg-panel);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius);
-            padding: 10px 12px;
+            background: var(--bg-card);
+            border: none;
+            border-radius: var(--radius-lg);
+            padding: 12px 14px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 4px;
-            min-height: 68px;
+            gap: 5px;
+            min-height: 76px;
         }
 
         .tele-label {
             font-size: 11px;
+            font-weight: 500;
             color: var(--text-secondary);
         }
 
         .tele-val {
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
             font-variant-numeric: tabular-nums;
-            font-size: 14px;
-            font-weight: 500;
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: -0.015em;
             color: var(--text-primary);
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
+            line-height: 1.15;
         }
 
         .tele-sub {
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
             font-variant-numeric: tabular-nums;
             font-size: 11px;
             color: var(--text-muted);
@@ -629,40 +989,38 @@
         .inspector-col {
             background: var(--bg-panel);
             border-left: 1px solid var(--border-subtle);
-            padding: 12px 14px;
+            padding: 14px 16px 24px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
             overflow-y: auto;
             overflow-x: hidden;
         }
 
         .inspector-head {
             display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .inspector-title-row {
+            display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
-            flex-wrap: wrap;
+            gap: 8px;
         }
 
         .inspector-title {
-            font-size: 12.5px;
-            font-weight: 500;
+            font-size: 13px;
+            font-weight: 600;
             color: var(--text-primary);
             white-space: nowrap;
-        }
-
-        .inspector-head-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-shrink: 0;
         }
 
         .overlay-toolbar {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 8px;
         }
 
         .overlay-checks {
@@ -673,8 +1031,8 @@
         }
 
         .overlay-checks .hint-text {
-            margin-left: auto;
-            font-size: 10.5px;
+            font-size: 11px;
+            color: var(--text-muted);
         }
 
         .array-canvas-box {
@@ -682,32 +1040,33 @@
             aspect-ratio: 1 / 1;
             max-height: min(300px, 38vh);
             background: var(--bg-canvas);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-lg);
             position: relative;
             overflow: hidden;
             flex-shrink: 0;
         }
 
         .caliper-strip {
-            min-height: 28px;
-            padding: 5px 8px;
-            background: var(--bg-canvas);
-            border: 1px solid var(--border-subtle);
+            min-height: 30px;
+            padding: 6px 10px;
+            background: var(--bg-recessed);
+            border: 1px solid var(--border-hairline);
             border-radius: var(--radius-sm);
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
             font-variant-numeric: tabular-nums;
             font-size: 11px;
+            line-height: 1.35;
             color: var(--text-secondary);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
+            gap: 8px;
         }
 
         .caliper-strip strong {
-            font-weight: 500;
-            color: var(--accent);
+            font-weight: 600;
+            color: var(--text-primary);
         }
 
         .geom-grid {
@@ -717,30 +1076,100 @@
         }
 
         .geom-card {
-            background: var(--bg-raised);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
-            padding: 8px 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+            box-shadow: var(--rim-soft);
+            padding: 10px 12px;
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 3px;
         }
 
         .geom-label {
             font-size: 11px;
+            font-weight: 500;
             color: var(--text-secondary);
         }
 
         .geom-val {
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
             font-variant-numeric: tabular-nums;
-            font-size: 13px;
-            font-weight: 500;
+            font-size: 14px;
+            font-weight: 600;
             color: var(--text-primary);
         }
 
         .geom-sub {
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
+            font-variant-numeric: tabular-nums;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Semantic status pill (DESIGN.md 5.3) */
+        .mfg-pill {
+            display: inline-flex;
+            align-items: center;
+            align-self: flex-start;
+            gap: 5px;
+            padding: 3px 9px;
+            margin: 2px 0;
+            border-radius: var(--radius-pill);
+            font-family: var(--font-sans);
+            font-variant-numeric: tabular-nums;
+            font-size: 11.5px;
+            font-weight: 600;
+            line-height: 1.25;
+            border: 1px solid var(--ok-border);
+            background: var(--ok-soft);
+            color: var(--ok);
+        }
+
+        .mfg-pill.bad {
+            border-color: var(--bad-border);
+            background: var(--bad-soft);
+            color: var(--bad);
+        }
+
+        /* Reference Spec Card (Can leak 40 kHz) */
+        .ref-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+            box-shadow: var(--rim-soft);
+            overflow: hidden;
+        }
+
+        .ref-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px 10px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .ref-row:last-child {
+            border-bottom: none;
+        }
+
+        .ref-val {
+            font-family: var(--font-sans);
+            font-variant-numeric: tabular-nums;
+            font-weight: 500;
+            color: var(--text-primary);
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .ref-note {
+            background: var(--bg-recessed);
+            border-top: 1px solid var(--border-hairline);
+            padding: 6px 10px;
+            font-family: var(--font-sans);
             font-variant-numeric: tabular-nums;
             font-size: 11px;
             color: var(--text-muted);
@@ -764,8 +1193,8 @@
         .hist-box {
             width: 100%;
             height: 82px;
-            background: var(--bg-canvas);
-            border: 1px solid var(--border-subtle);
+            background: var(--bg-recessed);
+            border: 1px solid var(--border-hairline);
             border-radius: var(--radius-sm);
             overflow: hidden;
         }
@@ -787,9 +1216,10 @@
         }
 
         .modal {
-            background: var(--bg-panel);
+            background: var(--bg-popover);
             border: 1px solid var(--border-strong);
-            border-radius: var(--radius);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-popover);
             width: 100%;
             max-width: 740px;
             max-height: 90vh;
@@ -803,10 +1233,10 @@
         }
 
         .modal-head {
-            height: 46px;
-            min-height: 46px;
-            padding: 0 16px;
-            border-bottom: 1px solid var(--border-subtle);
+            height: 48px;
+            min-height: 48px;
+            padding: 0 18px;
+            border-bottom: 1px solid var(--border-hairline);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -814,12 +1244,12 @@
 
         .modal-title {
             font-size: 14px;
-            font-weight: 500;
+            font-weight: 600;
             color: var(--text-primary);
         }
 
         .modal-body {
-            padding: 16px;
+            padding: 18px;
             display: flex;
             flex-direction: column;
             gap: 16px;
@@ -866,15 +1296,19 @@
 
         .analogy-table th,
         .analogy-table td {
-            padding: 8px 10px;
-            border-bottom: 1px solid var(--border-subtle);
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--border-hairline);
             text-align: left;
         }
 
         .analogy-table th {
             font-weight: 500;
             color: var(--text-secondary);
-            background: var(--bg-raised);
+            background: var(--bg-recessed);
+        }
+
+        .analogy-table tbody tr:hover td {
+            background: rgba(255, 255, 255, 0.025);
         }
 
         .analogy-table td {
@@ -882,9 +1316,9 @@
         }
 
         .analogy-table td.mono {
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
             font-variant-numeric: tabular-nums;
-            color: var(--accent);
+            color: var(--text-primary);
         }
 
         /* Responsive Stacking */
@@ -1014,7 +1448,8 @@
                     <button class="btn" data-preset="clean"
                         title="CLEAN deconvolution with unequal sources">CLEAN</button>
                 </div>
-                <button class="btn" id="btnAnalogy">
+                <button class="btn" id="btnAnalogy"
+                    title="Compare sound camera beamforming parameters to an optical camera lens">
                     <span class="icon-box">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
                             stroke-width="1.5">
@@ -1037,7 +1472,7 @@
 
                     <div class="ctrl-row">
                         <div class="ctrl-head"><span class="ctrl-label">Topology</span></div>
-                        <select id="selTopology">
+                        <select id="selTopology" title="Microphone array geometry pattern used for beamforming">
                             <option value="soniccam64">SonicCam-64 CAD Vogel</option>
                             <option value="vogel">Vogel spiral</option>
                             <option value="vogel_tapered">Tapered Vogel</option>
@@ -1054,12 +1489,13 @@
 
                     <div class="ctrl-row">
                         <div class="ctrl-head"><span class="ctrl-label">Import layout</span></div>
-                        <input type="file" id="fileImport" accept=".csv,.json,text/csv,application/json" />
+                        <input type="file" id="fileImport" accept=".csv,.json,text/csv,application/json"
+                            title="Load custom mic X/Y coordinates from a CSV or JSON file" />
                     </div>
 
                     <div class="ctrl-row">
                         <div class="ctrl-head"><span class="ctrl-label">Sample rate f_s</span></div>
-                        <select id="selFs">
+                        <select id="selFs" title="ADC sample rate; Nyquist limit is f_s / 2">
                             <option value="96000">96 kS/s (Nyquist 48 kHz)</option>
                             <option value="48000">48 kS/s (Nyquist 24 kHz)</option>
                         </select>
@@ -1067,11 +1503,15 @@
 
                     <div class="ctrl-row" id="exportRow">
                         <div class="ctrl-head"><span class="ctrl-label">Export layout</span></div>
-                        <div class="preset-group">
-                            <button class="btn btn-sm" id="btnExportCsv" type="button">CSV</button>
-                            <button class="btn btn-sm" id="btnExportJson" type="button">JSON</button>
-                            <button class="btn btn-sm" id="btnExportXml" type="button">micgeom.xml</button>
-                            <button class="btn btn-sm" id="btnExportKicad" type="button">KiCad</button>
+                        <div class="export-grid">
+                            <button class="btn btn-sm" id="btnExportCsv" type="button"
+                                title="Export mic coordinates in meters and millimeters as CSV">CSV</button>
+                            <button class="btn btn-sm" id="btnExportJson" type="button"
+                                title="Export full array metadata and coordinates as JSON">JSON</button>
+                            <button class="btn btn-sm" id="btnExportXml" type="button"
+                                title="Export Acoular-compatible micgeom.xml array definition">micgeom.xml</button>
+                            <button class="btn btn-sm" id="btnExportKicad" type="button"
+                                title="Export KiCad pick-and-place component placement CSV (mm)">KiCad</button>
                         </div>
                     </div>
 
@@ -1091,7 +1531,8 @@
                         <input type="range" id="rngD" min="0.05" max="2.00" step="0.01" value="0.15" />
                     </div>
 
-                    <label class="check-row">
+                    <label class="check-row"
+                        title="Apply Hanning amplitude weighting across array radius to suppress sidelobes">
                         <span>Hanning radial shading</span>
                         <input type="checkbox" id="chkHanning" />
                     </label>
@@ -1139,8 +1580,10 @@
                     <div class="section-title">Sources and environment</div>
 
                     <div class="seg-control">
-                        <button class="seg-btn active" data-srcmode="single">Single source</button>
-                        <button class="seg-btn" data-srcmode="dual">Dual sources</button>
+                        <button class="seg-btn active" data-srcmode="single"
+                            title="Simulate one acoustic point source">Single source</button>
+                        <button class="seg-btn" data-srcmode="dual"
+                            title="Simulate two independent sources to test Rayleigh separation">Dual sources</button>
                     </div>
 
                     <div id="dualControls" style="display:none; flex-direction:column; gap:8px;">
@@ -1168,7 +1611,8 @@
                         <input type="range" id="rngSnr" min="0" max="40" step="1" value="25" />
                     </div>
 
-                    <label class="check-row">
+                    <label class="check-row"
+                        title="Add a specular mirror image source from a nearby reflective surface">
                         <span>Reflective wall ghost source</span>
                         <input type="checkbox" id="chkWall" />
                     </label>
@@ -1186,7 +1630,8 @@
                 <section class="param-section">
                     <div class="section-title">
                         <span>Calibration errors</span>
-                        <button class="btn btn-sm" id="btnReroll">Re-roll seed</button>
+                        <button class="btn btn-sm" id="btnReroll"
+                            title="Generate a new deterministic random seed for position jitter, phase mismatch, and sparse arrays">Re-roll seed</button>
                     </div>
 
                     <div class="ctrl-row">
@@ -1211,9 +1656,12 @@
                     <div class="section-title">Processing method</div>
 
                     <div class="seg-control">
-                        <button class="seg-btn active" data-algo="das">DAS</button>
-                        <button class="seg-btn" data-algo="dr">DAS + DR</button>
-                        <button class="seg-btn" data-algo="clean">CLEAN</button>
+                        <button class="seg-btn active" data-algo="das"
+                            title="Frequency-domain Delay-and-Sum beamforming using the Cross-Spectral Matrix">DAS</button>
+                        <button class="seg-btn" data-algo="dr"
+                            title="Delay-and-Sum with Diagonal Removal to suppress uncorrelated sensor noise">DAS + DR</button>
+                        <button class="seg-btn" data-algo="clean"
+                            title="Iterative CLEAN deconvolution to strip sidelobes and sharpen peaks">CLEAN</button>
                     </div>
 
                     <div id="cleanControls" style="display:none; flex-direction:column; gap:8px;">
@@ -1236,8 +1684,10 @@
                     <div class="ctrl-row" style="margin-top:4px;">
                         <div class="ctrl-head"><span class="ctrl-label">Map view</span></div>
                         <div class="seg-control">
-                            <button class="seg-btn active" data-view="xy">XY front map</button>
-                            <button class="seg-btn" data-view="xz">XZ depth slice</button>
+                            <button class="seg-btn active" data-view="xy"
+                                title="Front-facing acoustic heatmap at focus distance z">XY front map</button>
+                            <button class="seg-btn" data-view="xz"
+                                title="Top-down depth slice showing range resolution along z">XZ depth slice</button>
                         </div>
                     </div>
                 </section>
@@ -1245,27 +1695,20 @@
                 <!-- Can leak reference defaults -->
                 <section class="param-section">
                     <div class="section-title">Can leak reference (40 kHz)</div>
-                    <div
-                        style="display:grid; grid-template-columns:1fr auto; gap:3px 10px; font-size:11px; color:var(--text-secondary);">
-                        <span>Target band</span><span class="tabular" style="color:var(--text-primary);">40.0 kHz</span>
-                        <span>Wavelength λ / (λ/2)</span><span class="tabular" style="color:var(--text-primary);">8.6 /
-                            4.3 mm</span>
-                        <span>Sample rate f_s</span><span class="tabular" style="color:var(--text-primary);">≥ 96
-                            kS/s</span>
-                        <span>Array D / M</span><span class="tabular" style="color:var(--text-primary);">CAD 14.86 cm / 64
-                            ch</span>
-                        <span>Stand-off z</span><span class="tabular" style="color:var(--text-primary);">0.3125–0.335 m</span>
-                        <span>CAD can</span><span class="tabular" style="color:var(--text-primary);">Ø45 × 166 mm</span>
-                        <span>MEMS package</span><span class="tabular" style="color:var(--text-primary);">SPH0641 3.50×2.65 mm</span>
-                        <span>Scan window</span><span class="tabular" style="color:var(--text-primary);">40 × 40
-                            cm</span>
-                        <span>Rayleigh Δx</span><span class="tabular" style="color:var(--text-primary);">34.9 mm</span>
-                        <span>Air atten. α (50% RH)</span><span class="tabular" style="color:var(--text-primary);">1.3
-                            dB/m</span>
-                        <span>Processing</span><span class="tabular" style="color:var(--text-primary);">DAS + DR</span>
+                    <div class="ref-card">
+                        <div class="ref-row"><span>Target band</span><span class="ref-val">40.0 kHz</span></div>
+                        <div class="ref-row"><span>Wavelength λ / (λ/2)</span><span class="ref-val">8.6 / 4.3 mm</span></div>
+                        <div class="ref-row"><span>Sample rate f_s</span><span class="ref-val">≥ 96 kS/s</span></div>
+                        <div class="ref-row"><span>Array D / M</span><span class="ref-val">CAD 14.86 cm / 64 ch</span></div>
+                        <div class="ref-row"><span>Stand-off z</span><span class="ref-val">0.3125–0.335 m</span></div>
+                        <div class="ref-row"><span>CAD can</span><span class="ref-val">Ø45 × 166 mm</span></div>
+                        <div class="ref-row"><span>MEMS package</span><span class="ref-val">SPH0641 3.50×2.65 mm</span></div>
+                        <div class="ref-row"><span>Scan window</span><span class="ref-val">40 × 40 cm</span></div>
+                        <div class="ref-row"><span>Rayleigh Δx</span><span class="ref-val">34.9 mm</span></div>
+                        <div class="ref-row"><span>Air atten. α (50% RH)</span><span class="ref-val">1.3 dB/m</span></div>
+                        <div class="ref-row"><span>Processing</span><span class="ref-val">DAS + DR</span></div>
+                        <div class="ref-note" id="canLeakLossNote">At z = 0.50 m: α·z = 0.65 dB</div>
                     </div>
-                    <div id="canLeakLossNote" class="hint-text tabular" style="margin-top:2px;">At z = 0.50 m: α·z =
-                        0.65 dB</div>
                 </section>
             </aside>
 
@@ -1278,7 +1721,8 @@
                     </div>
                     <div class="viewport-actions">
                         <span class="hint-text">Drag sources on map</span>
-                        <button class="btn btn-sm" id="btnResetSources">Reset sources</button>
+                        <button class="btn btn-sm" id="btnResetSources"
+                            title="Restore simulated acoustic source(s) to default positions">Reset sources</button>
                     </div>
                 </div>
 
@@ -1299,7 +1743,8 @@
                             <span id="cornerSliceY">y = 0.00 m</span>
                             <span id="cornerBwY">Δy -3dB: 0.44 m</span>
                         </div>
-                        <button class="btn btn-sm" id="btnCenterCuts" style="width:100%; justify-content:center;">Center
+                        <button class="btn btn-sm" id="btnCenterCuts" style="width:100%; justify-content:center;"
+                            title="Snap X and Y crosshair profile cuts back to the map center (0, 0)">Center
                             cuts</button>
                     </div>
                 </div>
@@ -1335,37 +1780,43 @@
             <!-- Right Inspection Column (372px): Upgraded Array Geometry & Co-array -->
             <aside class="inspector-col">
                 <div class="inspector-head">
-                    <span class="inspector-title">Array and co-array</span>
-                    <div class="inspector-head-actions">
-                        <div class="seg-control" style="width:136px;">
-                            <button class="seg-btn active" data-arrview="geometry">Geometry</button>
-                            <button class="seg-btn" data-arrview="coarray">Co-array</button>
-                        </div>
+                    <div class="inspector-title-row">
+                        <span class="inspector-title">Array and co-array</span>
                         <button class="btn btn-sm" id="btnExpandArray" title="Expand array inspector">
                             <span class="icon-box">
-                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-                                    stroke-width="1.5">
+                                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                                    stroke-width="1.6">
                                     <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9" />
                                 </svg>
                             </span>
                             Expand
                         </button>
                     </div>
+                    <div class="seg-control">
+                        <button class="seg-btn active" data-arrview="geometry"
+                            title="Physical microphone X/Y positions, spacing, and aperture">Geometry</button>
+                        <button class="seg-btn" data-arrview="coarray"
+                            title="Difference co-array showing all unique baseline vector pairs">Co-array</button>
+                    </div>
                 </div>
 
                 <div class="overlay-toolbar" id="geomOverlayToolbar">
                     <div class="seg-control">
-                        <button class="seg-btn active" data-distmode="nearest">Nearest</button>
-                        <button class="seg-btn" data-distmode="links">Pitch / links</button>
-                        <button class="seg-btn" data-distmode="measure">Measure</button>
-                        <button class="seg-btn" data-distmode="off">Off</button>
+                        <button class="seg-btn active" data-distmode="nearest"
+                            title="Show nearest-neighbor distance labels and highlight minimum spacing d_min">Nearest</button>
+                        <button class="seg-btn" data-distmode="links"
+                            title="Draw pitch and connecting baseline links between nearby microphones">Pitch / links</button>
+                        <button class="seg-btn" data-distmode="measure"
+                            title="Interactive caliper mode: click mic A, then hover or click mic B">Measure</button>
+                        <button class="seg-btn" data-distmode="off"
+                            title="Hide distance overlay annotations for a clean mic layout view">Off</button>
                     </div>
                     <div class="overlay-checks">
-                        <label class="check-inline">
+                        <label class="check-inline" title="Show microphone index labels on the array plot">
                             <input type="checkbox" id="chkMicIds" checked />
                             Mic IDs
                         </label>
-                        <label class="check-inline">
+                        <label class="check-inline" title="Show outer array aperture diameter D circle and dimension">
                             <input type="checkbox" id="chkApertureD" checked />
                             Aperture D
                         </label>
@@ -1403,9 +1854,9 @@
                         <span class="geom-sub" id="geomPairsUnder">12 pairs ≤ λ/2</span>
                     </div>
                 </div>
-                <div class="geom-card" style="margin-top:8px;">
+                <div class="geom-card">
                     <span class="geom-label">Manufacturability (SPH0641LU4H-1)</span>
-                    <span class="geom-val" id="mfgBadge">PASS</span>
+                    <span class="mfg-pill" id="mfgBadge">PASS</span>
                     <span class="geom-sub">3.50×2.65 mm + keepout · Ø3.2 mm port · Ø24 mm camera</span>
                 </div>
 
@@ -1472,7 +1923,7 @@
                             <text x="220" y="53" fill="#f4f4f4" stroke="none" font-size="9" text-anchor="middle"
                                 font-family="Inter, sans-serif">Map</text>
                             <text x="220" y="64" fill="#b0b0b0" stroke="none" font-size="8" text-anchor="middle"
-                                font-family="JetBrains Mono, monospace">[dB]</text>
+                                font-family="Inter, sans-serif">[dB]</text>
                             <line x1="242" y1="55" x2="262" y2="55" stroke="#8a8a8a" />
                             <polyline points="266,76 276,72 284,36 292,72 304,76" stroke="#f4f4f4" />
                             <text x="24" y="98" fill="#b0b0b0" stroke="none" font-size="9" text-anchor="middle"
@@ -2311,7 +2762,20 @@
                 }
             }
 
+            function syncSliderVisual(el) {
+                const min = parseFloat(el.min);
+                const max = parseFloat(el.max);
+                const val = parseFloat(el.value);
+                const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+                el.style.setProperty('--pct', `${pct}%`);
+            }
+
+            function syncAllSliders() {
+                document.querySelectorAll('input[type="range"]').forEach(syncSliderVisual);
+            }
+
             function runSimulation() {
+                syncAllSliders();
                 generateArray();
                 applyNyquistGuard();
 
@@ -2565,7 +3029,7 @@
                     ctx.setLineDash([4, 3]);
                     ctx.strokeRect(xL, yT, xR - xL, yB - yT);
                     ctx.fillStyle = 'rgba(76, 195, 138, 0.9)';
-                    ctx.font = '500 9.5px JetBrains Mono, monospace';
+                    ctx.font = '500 9.5px Inter, sans-serif';
                     ctx.textAlign = 'center';
                     ctx.fillText(`Can Ø${(canW * 1000).toFixed(0)}×${(canH * 1000).toFixed(0)} mm`, (xL + xR) / 2, yT - 5);
                     ctx.restore();
@@ -2581,7 +3045,7 @@
                         ctx.setLineDash([5, 4]);
                         ctx.beginPath(); ctx.moveTo(wx, py0); ctx.lineTo(wx, py0 + ph); ctx.stroke();
                         ctx.fillStyle = '#e5484d';
-                        ctx.font = '500 10px JetBrains Mono, monospace';
+                        ctx.font = '500 10px Inter, sans-serif';
                         ctx.fillText('Wall', wx - 28, py0 + 13);
                         ctx.restore();
                     }
@@ -2621,7 +3085,7 @@
                     ctx.lineWidth = 1.6;
                     ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.stroke();
                     ctx.fillStyle = '#000000';
-                    ctx.font = '500 10px JetBrains Mono, monospace';
+                    ctx.font = '500 10px Inter, sans-serif';
                     ctx.fillText(`S${idx + 1}`, sx + 9, sy - 5);
                     ctx.fillStyle = '#f4f4f4';
                     ctx.fillText(`S${idx + 1}`, sx + 8, sy - 6);
@@ -2646,7 +3110,7 @@
 
                 // Axis ticks
                 ctx.fillStyle = '#b0b0b0';
-                ctx.font = '400 10px JetBrains Mono, monospace';
+                ctx.font = '400 10px Inter, sans-serif';
                 ctx.textAlign = 'center';
                 for (let i = 0; i <= 4; i++) {
                     const val = -halfW + (i / 4) * state.scanWidth;
@@ -2720,7 +3184,7 @@
                     ctx.setLineDash([4, 4]);
                     ctx.beginPath(); ctx.moveTo(px0, my); ctx.lineTo(px0 + pw, my); ctx.stroke();
                     ctx.fillStyle = '#e5484d';
-                    ctx.font = '400 10px JetBrains Mono, monospace';
+                    ctx.font = '400 10px Inter, sans-serif';
                     ctx.textAlign = 'left';
                     ctx.fillText('MSR', px0 + pw + 6, my + 3);
                     ctx.restore();
@@ -2745,7 +3209,7 @@
                     ctx.lineWidth = 1.2;
                     ctx.beginPath(); ctx.moveTo(lx, y3); ctx.lineTo(rx, y3); ctx.stroke();
                     ctx.fillStyle = '#4cc38a';
-                    ctx.font = '400 10px JetBrains Mono, monospace';
+                    ctx.font = '400 10px Inter, sans-serif';
                     ctx.textAlign = 'left';
                     ctx.fillText('-3 dB', px0 + pw + 6, y3 + 3);
                     ctx.restore();
@@ -2777,7 +3241,7 @@
                 ctx.strokeRect(px0, py0, pw, ph);
 
                 ctx.fillStyle = '#b0b0b0';
-                ctx.font = '400 10px JetBrains Mono, monospace';
+                ctx.font = '400 10px Inter, sans-serif';
                 ctx.textAlign = 'right';
                 ctx.fillText(`${mapMaxDb.toFixed(0)}`, px0 - 6, py0 + 8);
                 ctx.fillText(`${mapMinDb.toFixed(0)}`, px0 - 6, py0 + ph);
@@ -2889,7 +3353,7 @@
                 ctx.strokeRect(px0, py0, pw, ph);
 
                 ctx.fillStyle = '#b0b0b0';
-                ctx.font = '400 10px JetBrains Mono, monospace';
+                ctx.font = '400 10px Inter, sans-serif';
                 ctx.textAlign = 'left';
                 ctx.fillText(`${mapMinDb.toFixed(0)}`, px0, py0 + ph + 14);
                 ctx.textAlign = 'center';
@@ -2909,7 +3373,7 @@
             // 5. UPGRADED ARRAY GEOMETRY & CO-ARRAY RENDERER (with Distance Numbers)
             // =========================================================================
             function drawLabelPill(ctx, text, x, y, bg, fg, placedBoxes, forceDraw = false) {
-                ctx.font = '500 10px JetBrains Mono, monospace';
+                ctx.font = '500 10px Inter, sans-serif';
                 const tw = ctx.measureText(text).width;
                 const bw = tw + 8;
                 const bh = 15;
@@ -2995,7 +3459,7 @@
                 // Axis ticks in cm or mm
                 const tickStep = isCoarray ? state.D * 0.5 : state.D * 0.25;
                 ctx.fillStyle = '#9e9e9e';
-                ctx.font = '400 10px JetBrains Mono, monospace';
+                ctx.font = '400 10px Inter, sans-serif';
                 ctx.textBaseline = 'alphabetic';
                 for (const mult of [-2, -1, 0, 1, 2]) {
                     const val = mult * tickStep;
@@ -3022,7 +3486,7 @@
                         const rPx = rM * scale;
                         ctx.beginPath(); ctx.arc(cx, cy, rPx, 0, Math.PI * 2); ctx.stroke();
                         ctx.fillStyle = '#9e9e9e';
-                        ctx.font = '400 9.5px JetBrains Mono, monospace';
+                        ctx.font = '400 9.5px Inter, sans-serif';
                         ctx.textAlign = 'left';
                         ctx.fillText(fmtDist(rM), cx + rPx * 0.707 + 3, cy - rPx * 0.707);
                     }
@@ -3220,7 +3684,7 @@
 
                     if (state.showMicIds && (mics.length <= 36 || isActive)) {
                         ctx.fillStyle = isActive ? '#ffffff' : '#a3a3a3';
-                        ctx.font = '400 10px JetBrains Mono, monospace';
+                        ctx.font = '400 10px Inter, sans-serif';
                         ctx.textAlign = 'left';
                         ctx.textBaseline = 'bottom';
                         ctx.fillText(String(m.id), mx + rDot + 2, my - 1);
@@ -3275,7 +3739,7 @@
                 ctx.beginPath(); ctx.moveTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
 
                 ctx.fillStyle = '#b0b0b0';
-                ctx.font = '400 10px JetBrains Mono, monospace';
+                ctx.font = '400 10px Inter, sans-serif';
                 ctx.textAlign = 'left';
                 ctx.fillText(`d_min ${fmtDist(dMinPair.d)}`, padL, padT + ph + 13);
                 ctx.textAlign = 'right';
@@ -3378,7 +3842,7 @@
                     mfgEl.textContent = metrics.mfgPass
                         ? `PASS · min c-c ${metrics.minCenterMm.toFixed(2)} mm`
                         : `COLLISION · ${metrics.collisionCount} mics · min c-c ${metrics.minCenterMm.toFixed(2)} mm`;
-                    mfgEl.style.color = metrics.mfgPass ? 'var(--semantic-ok)' : 'var(--semantic-bad)';
+                    mfgEl.classList.toggle('bad', !metrics.mfgPass);
                 }
                 document.getElementById('geomMeanNN').textContent = fmtDist(meanNN);
                 document.getElementById('geomMeanNNSub').textContent = `Across ${state.M} mics`;
@@ -3927,7 +4391,355 @@
                 runSimulation
             };
 
+            // Custom floating dropdowns (DESIGN.md 5.8, inlined for zero-build)
+            function initCustomSelects(root = document) {
+                const CHEVRON_SVG = `<svg class="cselect-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>`;
+                const CHECK_SVG = `<svg class="cselect-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-6.5"/></svg>`;
+                let activeInstance = null;
+                const closeActive = (returnFocus = false) => { if (activeInstance) activeInstance.close(returnFocus); };
+
+                class CustomSelect {
+                    constructor(select) {
+                        this.select = select;
+                        this.isOpen = false;
+                        this.focusedIndex = -1;
+                        this.menu = null;
+                        this.optionButtons = [];
+
+                        select.dataset.cselect = '1';
+                        select.classList.add('cselect-native');
+                        select.setAttribute('tabindex', '-1');
+                        select.setAttribute('aria-hidden', 'true');
+
+                        this.wrap = document.createElement('div');
+                        this.wrap.className = 'cselect';
+
+                        this.trigger = document.createElement('button');
+                        this.trigger.type = 'button';
+                        this.trigger.className = 'cselect-trigger';
+                        this.trigger.setAttribute('aria-haspopup', 'listbox');
+                        this.trigger.setAttribute('aria-expanded', 'false');
+                        if (select.title) this.trigger.title = select.title;
+
+                        this.labelEl = document.createElement('span');
+                        this.labelEl.className = 'cselect-label';
+                        this.trigger.appendChild(this.labelEl);
+                        this.trigger.insertAdjacentHTML('beforeend', CHEVRON_SVG);
+
+                        select.parentNode.insertBefore(this.wrap, select);
+                        this.wrap.appendChild(select);
+                        this.wrap.appendChild(this.trigger);
+
+                        this._interceptValueSetter();
+                        this.syncLabel();
+                        this.bind();
+                    }
+
+                    _interceptValueSetter() {
+                        const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+                        if (!desc || !desc.get || !desc.set) return;
+                        const self = this;
+                        Object.defineProperty(this.select, 'value', {
+                            configurable: true,
+                            get() { return desc.get.call(this); },
+                            set(val) {
+                                desc.set.call(this, val);
+                                self.syncLabel();
+                                if (self.isOpen) self.syncMenuSelection();
+                            }
+                        });
+                    }
+
+                    getSelectedText() {
+                        const opt = this.select.options[this.select.selectedIndex];
+                        return opt ? opt.textContent.trim() : '';
+                    }
+
+                    syncLabel() {
+                        this.labelEl.textContent = this.getSelectedText();
+                    }
+
+                    syncMenuSelection() {
+                        const current = this.select.value;
+                        this.optionButtons.forEach((btn, idx) => {
+                            const selected = this.select.options[idx]?.value === current;
+                            btn.classList.toggle('selected', selected);
+                            btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+                        });
+                    }
+
+                    buildMenu() {
+                        const menu = document.createElement('div');
+                        menu.className = 'cselect-menu';
+                        menu.setAttribute('role', 'listbox');
+                        if (this.select.id) menu.dataset.for = this.select.id;
+
+                        this.optionButtons = [];
+                        Array.from(this.select.options).forEach((opt, idx) => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'cselect-option';
+                            btn.setAttribute('role', 'option');
+                            const selected = opt.value === this.select.value;
+                            btn.classList.toggle('selected', selected);
+                            btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+                            if (opt.disabled) btn.disabled = true;
+
+                            const text = document.createElement('span');
+                            text.textContent = opt.textContent.trim();
+                            btn.appendChild(text);
+                            btn.insertAdjacentHTML('beforeend', CHECK_SVG);
+
+                            btn.addEventListener('pointerenter', () => this.setFocusedIndex(idx));
+                            btn.addEventListener('click', (ev) => {
+                                ev.preventDefault();
+                                ev.stopPropagation();
+                                this.choose(idx);
+                            });
+
+                            menu.appendChild(btn);
+                            this.optionButtons.push(btn);
+                        });
+
+                        this.menu = menu;
+                        document.body.appendChild(menu);
+                    }
+
+                    positionMenu() {
+                        if (!this.menu) return;
+                        const rect = this.trigger.getBoundingClientRect();
+                        this.menu.style.minWidth = `${Math.max(rect.width, 160)}px`;
+
+                        const menuRect = this.menu.getBoundingClientRect();
+                        const gap = 5;
+                        const spaceBelow = window.innerHeight - rect.bottom - gap - 8;
+                        const spaceAbove = rect.top - gap - 8;
+
+                        let top;
+                        if (spaceBelow >= menuRect.height || spaceBelow >= spaceAbove) {
+                            top = Math.min(rect.bottom + gap, window.innerHeight - menuRect.height - 8);
+                            this.menu.dataset.side = 'bottom';
+                        } else {
+                            top = Math.max(8, rect.top - menuRect.height - gap);
+                            this.menu.dataset.side = 'top';
+                        }
+
+                        let left = rect.left;
+                        if (left + menuRect.width > window.innerWidth - 8) {
+                            left = Math.max(8, window.innerWidth - menuRect.width - 8);
+                        }
+
+                        this.menu.style.top = `${Math.round(top)}px`;
+                        this.menu.style.left = `${Math.round(left)}px`;
+                    }
+
+                    setFocusedIndex(idx) {
+                        this.focusedIndex = idx;
+                        this.optionButtons.forEach((btn, i) => btn.classList.toggle('focused', i === idx));
+                    }
+
+                    open() {
+                        if (this.isOpen) return;
+                        if (activeInstance && activeInstance !== this) closeActive(false);
+
+                        this.buildMenu();
+                        this.isOpen = true;
+                        activeInstance = this;
+                        this.wrap.classList.add('open');
+                        this.trigger.setAttribute('aria-expanded', 'true');
+                        this.positionMenu();
+
+                        requestAnimationFrame(() => {
+                            if (this.menu) this.menu.classList.add('visible');
+                        });
+
+                        this.setFocusedIndex(Math.max(0, this.select.selectedIndex));
+                    }
+
+                    close(returnFocus = false) {
+                        if (!this.isOpen) return;
+                        this.isOpen = false;
+                        if (activeInstance === this) activeInstance = null;
+                        this.wrap.classList.remove('open');
+                        this.trigger.setAttribute('aria-expanded', 'false');
+                        if (this.menu) {
+                            const m = this.menu;
+                            this.menu = null;
+                            m.remove();
+                        }
+                        this.optionButtons = [];
+                        this.focusedIndex = -1;
+                        if (returnFocus) this.trigger.focus({ preventScroll: true });
+                    }
+
+                    choose(idx) {
+                        const opt = this.select.options[idx];
+                        if (!opt || opt.disabled) return;
+                        const changed = this.select.value !== opt.value;
+                        this.select.value = opt.value;
+                        this.syncLabel();
+                        this.close(true);
+                        if (changed) this.select.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+
+                    bind() {
+                        this.trigger.addEventListener('click', (ev) => {
+                            ev.preventDefault();
+                            ev.stopPropagation();
+                            if (this.isOpen) this.close(false);
+                            else this.open();
+                        });
+
+                        this.trigger.addEventListener('keydown', (ev) => {
+                            const count = this.select.options.length;
+                            if (!count) return;
+                            if (ev.key === 'ArrowDown') {
+                                ev.preventDefault();
+                                if (!this.isOpen) this.open();
+                                else this.setFocusedIndex((this.focusedIndex + 1) % count);
+                            } else if (ev.key === 'ArrowUp') {
+                                ev.preventDefault();
+                                if (!this.isOpen) this.open();
+                                else this.setFocusedIndex((this.focusedIndex - 1 + count) % count);
+                            } else if (ev.key === 'Home' && this.isOpen) {
+                                ev.preventDefault();
+                                this.setFocusedIndex(0);
+                            } else if (ev.key === 'End' && this.isOpen) {
+                                ev.preventDefault();
+                                this.setFocusedIndex(count - 1);
+                            } else if ((ev.key === 'Enter' || ev.key === ' ') && this.isOpen) {
+                                ev.preventDefault();
+                                if (this.focusedIndex >= 0) this.choose(this.focusedIndex);
+                            } else if (ev.key === 'Escape' && this.isOpen) {
+                                ev.preventDefault();
+                                this.close(true);
+                            }
+                        });
+
+                        this.select.addEventListener('change', () => this.syncLabel());
+                    }
+                }
+
+                if (!window.__stethoCSelectGlobals) {
+                    window.__stethoCSelectGlobals = true;
+                    document.addEventListener('click', (ev) => {
+                        if (!activeInstance) return;
+                        if (activeInstance.wrap.contains(ev.target)) return;
+                        if (activeInstance.menu && activeInstance.menu.contains(ev.target)) return;
+                        closeActive(false);
+                    });
+                    window.addEventListener('resize', () => closeActive(false));
+                    window.addEventListener('scroll', (ev) => {
+                        if (!activeInstance) return;
+                        const target = ev.target;
+                        if (activeInstance.menu && activeInstance.menu.contains(target)) return;
+                        const isPageScroll = target === window || target === document || target === document.documentElement || target === document.body;
+                        const isTriggerAncestor = target instanceof Node && target.contains(activeInstance.wrap);
+                        if (isPageScroll || isTriggerAncestor) closeActive(false);
+                    }, true);
+                }
+
+                root.querySelectorAll('select:not([data-cselect])').forEach(el => new CustomSelect(el));
+            }
+
+            // Custom floating tooltips (DESIGN.md 5.10, replaces native OS title popups)
+            function initTooltips(root = document) {
+                let tipEl = null;
+                let activeTarget = null;
+                let showTimer = null;
+
+                function ensureTip() {
+                    if (tipEl) return tipEl;
+                    tipEl = document.createElement('div');
+                    tipEl.className = 'ui-tooltip';
+                    tipEl.setAttribute('role', 'tooltip');
+                    tipEl.id = 'stetho-ui-tooltip';
+                    document.body.appendChild(tipEl);
+                    return tipEl;
+                }
+
+                function hideTip() {
+                    clearTimeout(showTimer);
+                    showTimer = null;
+                    if (activeTarget) {
+                        activeTarget.removeAttribute('aria-describedby');
+                        activeTarget = null;
+                    }
+                    if (tipEl) {
+                        tipEl.classList.remove('visible');
+                    }
+                }
+
+                function positionTip(target) {
+                    const el = ensureTip();
+                    const rect = target.getBoundingClientRect();
+                    const tipRect = el.getBoundingClientRect();
+                    const gap = 7;
+                    const spaceAbove = rect.top - gap - 8;
+                    const spaceBelow = window.innerHeight - rect.bottom - gap - 8;
+
+                    let top;
+                    let side;
+                    if (spaceAbove >= tipRect.height || spaceAbove >= spaceBelow) {
+                        top = Math.max(8, rect.top - tipRect.height - gap);
+                        side = 'top';
+                    } else {
+                        top = Math.min(window.innerHeight - tipRect.height - 8, rect.bottom + gap);
+                        side = 'bottom';
+                    }
+
+                    let left = rect.left + rect.width / 2 - tipRect.width / 2;
+                    left = Math.max(8, Math.min(left, window.innerWidth - tipRect.width - 8));
+
+                    el.dataset.side = side;
+                    el.style.top = `${Math.round(top)}px`;
+                    el.style.left = `${Math.round(left)}px`;
+                }
+
+                function showTip(target, immediate = false) {
+                    const text = target.dataset.tooltip;
+                    if (!text) return;
+                    clearTimeout(showTimer);
+                    const run = () => {
+                        const el = ensureTip();
+                        el.textContent = text;
+                        el.classList.remove('visible');
+                        activeTarget = target;
+                        target.setAttribute('aria-describedby', el.id);
+                        positionTip(target);
+                        requestAnimationFrame(() => {
+                            if (activeTarget === target) el.classList.add('visible');
+                        });
+                    };
+                    if (immediate) run();
+                    else showTimer = setTimeout(run, 260);
+                }
+
+                root.querySelectorAll('[title]').forEach(el => {
+                    const text = el.getAttribute('title').trim();
+                    if (!text) return;
+                    el.dataset.tooltip = text;
+                    el.removeAttribute('title');
+                    el.addEventListener('pointerenter', () => showTip(el, false));
+                    el.addEventListener('pointerleave', hideTip);
+                    el.addEventListener('focus', () => showTip(el, true));
+                    el.addEventListener('blur', hideTip);
+                    el.addEventListener('pointerdown', hideTip);
+                });
+
+                if (!window.__stethoTooltipGlobals) {
+                    window.__stethoTooltipGlobals = true;
+                    window.addEventListener('scroll', hideTip, true);
+                    window.addEventListener('resize', hideTip);
+                    document.addEventListener('keydown', (ev) => {
+                        if (ev.key === 'Escape') hideTip();
+                    });
+                }
+            }
+
             window.onload = () => {
+                initCustomSelects(document);
+                initTooltips(document);
                 bindEvents();
                 applyPreset('stetho');
             };
