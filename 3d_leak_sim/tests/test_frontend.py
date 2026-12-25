@@ -31,8 +31,10 @@ def test_web_shell_and_static_assets():
         health = client.get("/api/health").json()
         assert health["ok"] is True
         assert health["frontend"] is True
-        assert health["assets"] in ("glb", "parametric")
+        assert health["assets"] == detect_asset_mode()
         assert detect_asset_mode() in ("glb", "parametric")
+        scene = client.get("/api/scene").json()
+        assert scene["assets"]["mode"] == detect_asset_mode()
 
 
 def test_frontend_commands_and_websocket_roundtrip():

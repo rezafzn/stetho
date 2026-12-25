@@ -1,7 +1,320 @@
 {
   "units": "m",
-  "frame": "freecad_z_up",
-  "source": "parametric",
-  "note": "FreeCAD/OCCT export was not available in the Phase 2 build environment. Tab 1 renders SCENE_SPEC parametric meshes. Re-run scripts/export_cad_glb.py when FreeCAD is installed.",
-  "nodes": []
+  "frame": "body_local_z_up",
+  "source": "freecad",
+  "source_file": "simulation_3dsetup.FCStd",
+  "tessellation_backend": "ocp",
+  "chord_dev_mm": 0.5,
+  "angular_deflection_rad": 0.3,
+  "renderer_mapping": "(x, y, z)_FC -> (x, z, -y)_Three",
+  "triangle_count": 44160,
+  "bytes": 1156636,
+  "nodes": [
+    {
+      "name": "conveyor-belt",
+      "source_label": "conveyor-belt",
+      "internal_name": "Body",
+      "mesh": "conveyor-belt.glb",
+      "translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "frame": "body_local_z_up",
+      "triangle_count": 352,
+      "vertex_count": 368,
+      "bbox_min_m": [
+        -0.03,
+        -0.5448741708731532,
+        -0.09
+      ],
+      "bbox_max_m": [
+        0.03,
+        0.5448741708731532,
+        0.0
+      ],
+      "pivot": "body_origin",
+      "parent": null,
+      "local_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "aerosol-can",
+      "source_label": "Aerosol_in",
+      "internal_name": "Body006",
+      "mesh": "aerosol-can.glb",
+      "translation_m": [
+        0.0,
+        0.4300000000000001,
+        0.06700000000000002
+      ],
+      "quaternion_xyzw": [
+        0.7071067811865476,
+        0.0,
+        0.0,
+        0.7071067811865476
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "frame": "body_local_z_up",
+      "triangle_count": 15880,
+      "vertex_count": 11420,
+      "bbox_min_m": [
+        -0.022437085436576555,
+        -0.06659494066802592,
+        -0.022500000000000006
+      ],
+      "bbox_max_m": [
+        0.02243708543657656,
+        0.10062794919978231,
+        0.022500000000000006
+      ],
+      "pivot": "body_origin",
+      "parent": null,
+      "local_translation_m": [
+        0.0,
+        0.4300000000000001,
+        0.06700000000000002
+      ],
+      "local_quaternion_xyzw": [
+        0.7071067811865476,
+        0.0,
+        0.0,
+        0.7071067811865476
+      ],
+      "instance_quaternion_xyzw": [
+        0.7071067811865476,
+        0.0,
+        0.0,
+        0.7071067811865476
+      ],
+      "instance_axis_z_m": 0.06700000000000002,
+      "note": "Shared can mesh in Aerosol_in local frame. Runtime applies +90 deg about X and the live can pose (Y travel, X reject)."
+    },
+    {
+      "name": "mic-array",
+      "source_label": "mic-array",
+      "internal_name": "Body005",
+      "mesh": "mic-array.glb",
+      "translation_m": [
+        0.335,
+        0.1,
+        0.09000000000000007
+      ],
+      "quaternion_xyzw": [
+        -0.7071067811865475,
+        0.0,
+        -0.7071067811865476,
+        -0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "frame": "body_local_z_up",
+      "triangle_count": 25972,
+      "vertex_count": 23186,
+      "bbox_min_m": [
+        -0.08800000000000002,
+        -0.088,
+        -0.007000000000000043
+      ],
+      "bbox_max_m": [
+        0.088,
+        0.088,
+        0.002000000000000004
+      ],
+      "pivot": "body_origin",
+      "parent": null,
+      "local_translation_m": [
+        0.335,
+        0.1,
+        0.09000000000000007
+      ],
+      "local_quaternion_xyzw": [
+        -0.7071067811865475,
+        0.0,
+        -0.7071067811865476,
+        -0.0
+      ],
+      "facing_local": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "facing_world": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "pneumatic_1",
+      "source_label": "pneumatic_1",
+      "internal_name": "Body003",
+      "mesh": "pneumatic_1.glb",
+      "translation_m": [
+        -0.04000000000000001,
+        0.0,
+        0.04000000000000001
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "frame": "body_local_z_up",
+      "triangle_count": 1792,
+      "vertex_count": 1814,
+      "bbox_min_m": [
+        -0.0375,
+        0.0,
+        -0.0375
+      ],
+      "bbox_max_m": [
+        0.0375,
+        0.155,
+        0.045
+      ],
+      "pivot": "body_origin",
+      "parent": "Part",
+      "parent_translation_m": [
+        -0.04000000000000001,
+        0.0,
+        0.04000000000000001
+      ],
+      "parent_quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "local_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "saved_local_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "pneumatic_2",
+      "source_label": "pneumatic_2",
+      "internal_name": "Body004",
+      "mesh": "pneumatic_2.glb",
+      "translation_m": [
+        -0.04000000000000001,
+        0.0,
+        0.04000000000000001
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "frame": "body_local_z_up",
+      "triangle_count": 164,
+      "vertex_count": 170,
+      "bbox_min_m": [
+        -0.0224,
+        -0.005000000000000005,
+        -0.022337365056858464
+      ],
+      "bbox_max_m": [
+        0.0224,
+        0.135,
+        0.022337365056858436
+      ],
+      "pivot": "body_origin",
+      "parent": "Part",
+      "parent_translation_m": [
+        -0.04000000000000001,
+        0.0,
+        0.04000000000000001
+      ],
+      "parent_quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "local_translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "local_quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "saved_local_translation_m": [
+        0.0,
+        -0.075,
+        0.0
+      ],
+      "stroke": {
+        "variable": "VarSet.pnemOn",
+        "retracted_mm": 0.0,
+        "extended_mm": -75.0,
+        "saved_cad_mm": -75.0,
+        "world_axis": "+X"
+      },
+      "note": "Rod mesh is local and un-stroked. Do not bake the saved pnemOn=-75 mm pose; the viewport slides local Y, which maps to world +X."
+    }
+  ],
+  "files": [
+    "conveyor-belt.glb",
+    "aerosol-can.glb",
+    "mic-array.glb",
+    "pneumatic_1.glb",
+    "pneumatic_2.glb"
+  ],
+  "note": "Meshes are tessellated OpenCASCADE B-Rep from simulation_3dsetup.FCStd, body-local millimetres converted to metres. Apply Document.xml placements at load; convert Z-up to Three.js Y-up with a -90 deg X rotation."
 }
