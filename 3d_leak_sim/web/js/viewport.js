@@ -3,6 +3,43 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { setFromZUp, zUpToYUp } from "./coords.js";
 
+const QUAT_CAN_X90 = [0.7071067811865476, 0.0, 0.0, 0.7071067811865476];
+const QUAT_PNEU_Z90 = [0.0, 0.0, 0.7071067811865476, 0.7071067811865476];
+const GLB_PARTS = ["conveyor-belt", "aerosol-can", "mic-array", "pneumatic_1", "pneumatic_2"];
+
+function applyZUpPlacement(obj, translation, quaternion) {
+  obj.position.set(translation[0], translation[1], translation[2]);
+  obj.quaternion.set(quaternion[0], quaternion[1], quaternion[2], quaternion[3]);
+}
+
+function cloneGltfScene(scene) {
+  const cloned = scene.clone(true);
+  cloned.traverse((child) => {
+    if (!child.isMesh) return;
+    if (Array.isArray(child.material)) {
+      child.material = child.material.map((m) => m.clone());
+    } else if (child.material) {
+      child.material = child.material.clone();
+    }
+  });
+  return cloned;
+}
+
+function tintObject(root, color, emissive) {
+  root.traverse((child) => {
+    if (!child.isMesh || !child.material) return;
+    const mats = Array.isArray(child.material) ? child.material : [child.material];
+    for (const m of mats) {
+      if (m.color) m.color.setHex(color);
+      if (m.emissive) m.emissive.setHex(emissive);
+    }
+  });
+}
+
+function nodeByName(manifest, name) {
+  return (manifest?.nodes || []).find((n) => n.name === name) || null;
+}
+
 const COLORS = {
   belt: 0x2e9e52,
   beltDark: 0x1d6b38,
@@ -77,6 +114,9 @@ export class LeakViewport {
     this.canvas = canvas;
     this.assetMode = "parametric";
     this.sceneData = null;
+    this.cadManifest = null;
+    this.canTemplate = null;
+    this.glbRod = null;
     this.cans = new Map();
     this.markers = [];
     this.rays = [];
@@ -109,6 +149,11 @@ export class LeakViewport {
 
     this.root = new THREE.Group();
     this.scene.add(this.root);
+    // FreeCAD / physics stay Z-up. cadRoot applies (x, y, z) → (x, z, −y).
+    this.cadRoot = new THREE.Group();
+    this.cadRoot.rotation.x = -Math.PI / 2;
+    this.cadRoot.visible = false;
+    this.root.add(this.cadRoot);
     this._buildParametric();
     this.setCamera("iso");
     this.resize();
@@ -129,10 +174,12 @@ export class LeakViewport {
 
     this.arrayGroup = new THREE.Group();
     setFromZUp(this.arrayGroup, 0.335, 0.100, 0.090);
-    this.arrayGroup.add(octagonBaffle());
+    this.baffleMesh = octagonBaffle();
+    this.arrayGroup.add(this.baffleMesh);
     const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.010, 0.090, 10), mat(0x2a2d31));
     stand.position.set(0.012, -0.045, 0);
     this.arrayGroup.add(stand);
+    this.arrayStand = stand;
     this.portGroup = new THREE.Group();
     this.arrayGroup.add(this.portGroup);
     this.root.add(this.arrayGroup);
@@ -143,9 +190,11 @@ export class LeakViewport {
     // Barrel local Y 0→155 mm maps to world −X from Part origin X=−40 mm.
     setFromZUp(barrel, -0.040 - 0.0775, 0.0, 0.040);
     this.pneu.add(barrel);
+    this.barrel = barrel;
     const flange = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.090, 0.090), mat(0xb89620));
     setFromZUp(flange, -0.040, 0.0, 0.040);
     this.pneu.add(flange);
+    this.flange = flange;
     this.rod = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.0225, 0.135, 16), mat(COLORS.rod));
     this.rod.rotation.z = Math.PI / 2;
     this.pneu.add(this.rod);
@@ -201,27 +250,98 @@ export class LeakViewport {
     for (const mic of scene.microphones || []) {
       const dot = new THREE.Mesh(portGeom, portMat);
       const p = zUpToYUp(mic.x_m, mic.y_m, mic.z_m);
-      // Sit the markers on the belt-facing (−X) baffle face.
-      dot.position.set(p[0] - origin[0] - 0.0052, p[1] - origin[1], p[2] - origin[2]);
+      // Sit the markers on the belt-facing (−X) baffle face (w = 0 plane).
+      const faceNudge = scene.assets?.mode === "glb" ? -0.0015 : -0.0052;
+      dot.position.set(p[0] - origin[0] + faceNudge, p[1] - origin[1], p[2] - origin[2]);
       this.portGroup.add(dot);
     }
     if (scene.assets?.mode === "glb") {
       await this._tryGlb();
     }
-    this.assetMode = scene.assets?.mode || "parametric";
+    this.assetMode = scene.assets?.mode === "glb" && this.canTemplate ? "glb" : (this.assetMode || "parametric");
   }
 
   async _tryGlb() {
     const loader = new GLTFLoader();
-    const names = ["conveyor-belt", "mic-array", "pneumatic_1"];
     try {
-      for (const name of names) {
-        await loader.loadAsync(`/assets/cad/${name}.glb`);
+      const manifest = await fetch("/assets/cad/manifest.json").then((r) => {
+        if (!r.ok) throw new Error("manifest missing");
+        return r.json();
+      });
+      if (manifest.source !== "freecad") throw new Error("manifest is not FreeCAD");
+      const loaded = {};
+      for (const name of GLB_PARTS) {
+        loaded[name] = await loader.loadAsync(`/assets/cad/${name}.glb`);
       }
+      this.cadManifest = manifest;
+      this._mountGlb(loaded, manifest);
       this.assetMode = "glb";
-    } catch (_) {
+    } catch (err) {
+      console.warn("GLB load failed; keeping parametric stand-ins", err);
       this.assetMode = "parametric";
+      this.canTemplate = null;
+      this.cadRoot.visible = false;
+      this._setParametricVisible(true);
     }
+  }
+
+  _mountGlb(loaded, manifest) {
+    while (this.cadRoot.children.length) this.cadRoot.remove(this.cadRoot.children[0]);
+    this.glbRod = null;
+    this.canTemplate = loaded["aerosol-can"].scene;
+
+    const placeStatic = (name) => {
+      const node = nodeByName(manifest, name);
+      const wrap = new THREE.Group();
+      wrap.name = name;
+      applyZUpPlacement(
+        wrap,
+        node?.translation_m || [0, 0, 0],
+        node?.quaternion_xyzw || [0, 0, 0, 1],
+      );
+      wrap.add(loaded[name].scene);
+      this.cadRoot.add(wrap);
+      return wrap;
+    };
+
+    placeStatic("conveyor-belt");
+    placeStatic("mic-array");
+    placeStatic("pneumatic_1");
+
+    const rodNode = nodeByName(manifest, "pneumatic_2");
+    const rod = new THREE.Group();
+    rod.name = "pneumatic_2";
+    applyZUpPlacement(
+      rod,
+      rodNode?.translation_m || [-0.040, 0.0, 0.040],
+      rodNode?.quaternion_xyzw || QUAT_PNEU_Z90,
+    );
+    rod.add(loaded["pneumatic_2"].scene);
+    this.cadRoot.add(rod);
+    this.glbRod = rod;
+
+    this.cadRoot.visible = true;
+    this._setParametricVisible(false);
+    this._rebuildCansForAssetMode();
+    this._setStroke(0);
+  }
+
+  _setParametricVisible(visible) {
+    this.belt.visible = visible;
+    this.baffleMesh.visible = visible;
+    this.arrayStand.visible = visible;
+    this.barrel.visible = visible;
+    this.flange.visible = visible;
+    this.rod.visible = visible;
+    this.rodTip.visible = visible;
+  }
+
+  _rebuildCansForAssetMode() {
+    for (const rec of this.cans.values()) {
+      this.canRoot.remove(rec.group);
+      this.cadRoot.remove(rec.group);
+    }
+    this.cans.clear();
   }
 
   setToggle(name, on) {
@@ -260,6 +380,12 @@ export class LeakViewport {
   _setStroke(strokeS) {
     const s = Math.max(0, Math.min(1, strokeS || 0));
     const xOrigin = -0.040 + 0.075 * s;
+    if (this.glbRod) {
+      // Local Y = pnemOn maps to world +X after the Part +90° Z placement.
+      this.glbRod.position.set(xOrigin, 0.0, 0.040);
+      this.glbRod.quaternion.set(...QUAT_PNEU_Z90);
+      return;
+    }
     // Rod extends from origin toward +X; visual centre half a rod length ahead.
     setFromZUp(this.rod, xOrigin + 0.0675, 0.0, 0.040);
     setFromZUp(this.rodTip, xOrigin + 0.135, 0.0, 0.040);
@@ -269,14 +395,6 @@ export class LeakViewport {
     let rec = this.cans.get(can.can_id);
     if (rec) return rec;
     const group = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0225, 0.0225, 0.166, 20),
-      mat(COLORS.can, { emissive: 0x000000 }),
-    );
-    group.add(body);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.012, 16), mat(0xc5c9ce));
-    cap.position.y = 0.089;
-    group.add(cap);
     const pinhole = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff5533 }));
     pinhole.visible = false;
     group.add(pinhole);
@@ -286,8 +404,24 @@ export class LeakViewport {
     );
     cone.visible = false;
     group.add(cone);
-    this.canRoot.add(group);
-    rec = { group, body, pinhole, cone };
+
+    if (this.canTemplate) {
+      const body = cloneGltfScene(this.canTemplate);
+      group.add(body);
+      this.cadRoot.add(group);
+      rec = { group, body, pinhole, cone, glb: true };
+    } else {
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0225, 0.0225, 0.166, 20),
+        mat(COLORS.can, { emissive: 0x000000 }),
+      );
+      group.add(body);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.012, 16), mat(0xc5c9ce));
+      cap.position.y = 0.089;
+      group.add(cap);
+      this.canRoot.add(group);
+      rec = { group, body, pinhole, cone, glb: false };
+    }
     this.cans.set(can.can_id, rec);
     return rec;
   }
@@ -348,26 +482,57 @@ export class LeakViewport {
     for (const can of state.cans || []) {
       live.add(can.can_id);
       const rec = this._ensureCan(can);
-      const bottom = 0.00058;
-      setFromZUp(rec.group, can.x_m, can.y_m, bottom + 0.083);
       const leaking = !!can.leak_source;
       const rejected = can.state === "REJECTED" || can.state === "REJECTING" || can.x_m > 0.001;
-      rec.body.material.color.setHex(rejected ? COLORS.canReject : leaking ? 0xe23b42 : COLORS.can);
-      rec.body.material.emissive.setHex(leaking ? 0x7a1218 : 0x000000);
+      const tint = rejected ? COLORS.canReject : leaking ? 0xe23b42 : COLORS.can;
+      const emissive = leaking ? 0x7a1218 : 0x000000;
+      if (rec.glb) {
+        rec.group.position.set(can.x_m, can.y_m, can.z_m || 0.067);
+        rec.group.quaternion.set(...QUAT_CAN_X90);
+        if (rejected) {
+          // Tip toward world +X around the belt axis while the can slides off.
+          const tilt = Math.min(0.55, Math.max(0, can.x_m) * 3.2);
+          const tiltQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), tilt);
+          rec.group.quaternion.premultiply(tiltQ);
+        }
+        tintObject(rec.body, tint, emissive);
+      } else {
+        const bottom = 0.00058;
+        setFromZUp(rec.group, can.x_m, can.y_m, bottom + 0.083);
+        rec.body.material.color.setHex(tint);
+        rec.body.material.emissive.setHex(emissive);
+      }
       rec.pinhole.visible = leaking;
       rec.cone.visible = leaking;
       if (leaking) {
         const ang = ((can.pinhole_angle_deg || 0) * Math.PI) / 180;
         const z = can.pinhole_z_m || 0.067;
-        rec.pinhole.position.set(0.0225 * Math.cos(ang), z - (bottom + 0.083), -0.0225 * Math.sin(ang));
-        rec.cone.position.copy(rec.pinhole.position);
-        rec.cone.rotation.z = Math.PI / 2;
-        rec.cone.rotation.y = -ang;
+        if (rec.glb) {
+          // Can local frame: +90° X maps local Y → world Z. Inverse puts the
+          // world pinhole offset into the CAD body frame.
+          const dx = 0.0225 * Math.cos(ang);
+          const dy = 0.0225 * Math.sin(ang);
+          const dz = z - (can.z_m || 0.067);
+          rec.pinhole.position.set(dx, dz, -dy);
+          rec.cone.position.copy(rec.pinhole.position);
+          rec.cone.rotation.set(0, 0, 0);
+          rec.cone.quaternion.setFromUnitVectors(
+            new THREE.Vector3(0, 1, 0),
+            new THREE.Vector3(dx, 0, -dy).normalize(),
+          );
+        } else {
+          const bottom = 0.00058;
+          rec.pinhole.position.set(0.0225 * Math.cos(ang), z - (bottom + 0.083), -0.0225 * Math.sin(ang));
+          rec.cone.position.copy(rec.pinhole.position);
+          rec.cone.rotation.z = Math.PI / 2;
+          rec.cone.rotation.y = -ang;
+        }
       }
     }
     for (const [id, rec] of this.cans) {
       if (!live.has(id)) {
         this.canRoot.remove(rec.group);
+        this.cadRoot.remove(rec.group);
         this.cans.delete(id);
       }
     }

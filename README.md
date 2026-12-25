@@ -124,7 +124,7 @@ Useful endpoints:
 - `POST /api/command` with `{"cmd":"run"}` (also `pause`, `step`, `reset`, `spawn_can`, `set_auto_spawn`)
 - WebSocket `/ws/state` at 25 Hz
 
-CAD meshes: `python3 scripts/export_cad_glb.py` writes lightweight `.glb` files when FreeCAD/OCCT is available. Tab 1 always runs on the parametric fallback (`assets: parametric`) when those meshes are absent.
+CAD meshes: `python3 scripts/export_cad_glb.py` tessellates `simulation_3dsetup.FCStd` (FreeCAD or headless `cadquery-ocp`) into `web/assets/cad/*.glb` with `manifest.json` `"source": "freecad"`. Tab 1 loads those meshes when present and keeps the SCENE_SPEC parametric stand-ins only as a runtime fallback if a GLB fails to fetch.
 
 ### Run the verification suite
 
