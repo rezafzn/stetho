@@ -1,11 +1,13 @@
 import { StethoClient } from "./client.js";
 import { LeakViewport } from "./viewport.js";
 import { DetectionTab } from "./detection_tab.js";
+import { initCustomSelects } from "./custom_select.js";
 
 const client = new StethoClient();
 const canvas = document.getElementById("viewport");
 const view = new LeakViewport(canvas);
 const detect = new DetectionTab(document.getElementById("tab2-root"), client);
+initCustomSelects(document);
 
 const $ = (id) => document.getElementById(id);
 
@@ -69,13 +71,24 @@ function queueConfig(payload) {
   }, 80);
 }
 
+function syncSliderVisual(el) {
+  if (!el) return;
+  const min = Number(el.min || 0);
+  const max = Number(el.max || 100);
+  const val = Number(el.value);
+  const pct = max > min ? Math.min(100, Math.max(0, ((val - min) / (max - min)) * 100)) : 0;
+  el.style.setProperty("--pct", `${pct.toFixed(2)}%`);
+}
+
 function bindSlider(id, valId, format, toPayload) {
   const el = $(id);
   const sync = () => {
     $(valId).textContent = format(el.value);
+    syncSliderVisual(el);
     queueConfig(toPayload(el.value));
   };
   el.addEventListener("input", sync);
+  syncSliderVisual(el);
 }
 
 bindSlider("sl-speed", "val-speed", (v) => `${fmt(v, 2)} m/s`, (v) => ({ v_belt_m_s: Number(v) }));
@@ -109,6 +122,9 @@ function applyConfigToUi(cfg) {
   $("sel-algo").value = cfg.algorithm;
   $("bg-floor").checked = !!cfg.background_enabled;
   $("auto-spawn").checked = !!cfg.continuous_spawn;
+  ["sl-speed", "sl-pitch", "sl-prob", "sl-spl", "sl-pz", "sl-pa", "sl-snr", "sl-th"].forEach((id) => {
+    syncSliderVisual($(id));
+  });
 }
 
 function syncTab1FromState(st) {
@@ -117,6 +133,7 @@ function syncTab1FromState(st) {
   if (document.activeElement !== th && st.acoustic?.threshold_db != null) {
     th.value = st.acoustic.threshold_db;
     $("val-th").textContent = `${fmt(st.acoustic.threshold_db, 1)} dB`;
+    syncSliderVisual(th);
   }
   const algo = $("sel-algo");
   if (document.activeElement !== algo && st.acoustic?.algorithm) algo.value = st.acoustic.algorithm;
@@ -124,6 +141,7 @@ function syncTab1FromState(st) {
   if (document.activeElement !== speed && st.belt?.v_belt_m_s != null) {
     speed.value = st.belt.v_belt_m_s;
     $("val-speed").textContent = `${fmt(st.belt.v_belt_m_s, 2)} m/s`;
+    syncSliderVisual(speed);
   }
 }
 

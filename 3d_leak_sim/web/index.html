@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='black'/><circle cx='8' cy='8' r='5' fill='%234cc38a'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/app.css" />
   <script type="importmap">
     {
@@ -25,9 +25,22 @@
       <span class="brand-mark">STETHO</span>
       <span class="brand-sub">3D can leak line</span>
     </div>
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="sim" role="tab" aria-selected="true">Simulation</button>
-      <button class="tab" data-tab="detect" role="tab" aria-selected="false">Detection</button>
+    <nav class="tabs" role="tablist" aria-label="Workspace views">
+      <button class="tab active" data-tab="sim" role="tab" aria-selected="true" type="button">
+        <svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round">
+          <path d="M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9L8 1.75Z" />
+          <path d="M2.5 4.9 8 8.05 13.5 4.9M8 8.05v6.2" />
+        </svg>
+        <span class="tab-label">Simulation</span>
+      </button>
+      <button class="tab" data-tab="detect" role="tab" aria-selected="false" type="button">
+        <svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round">
+          <circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none" />
+          <path d="M5.1 10.9a4.1 4.1 0 0 1 0-5.8M10.9 5.1a4.1 4.1 0 0 1 0 5.8" />
+          <path d="M2.8 13.2a7.35 7.35 0 0 1 0-10.4M13.2 2.8a7.35 7.35 0 0 1 0 10.4" />
+        </svg>
+        <span class="tab-label">Detection</span>
+      </button>
     </nav>
     <div class="status-cluster">
       <span id="conn-pill" class="pill">connecting</span>
@@ -75,28 +88,36 @@
           <label class="check"><input type="checkbox" id="auto-spawn" checked /> Continuous auto-spawn</label>
 
           <h2>Environment &amp; physics</h2>
-          <label class="slider">Belt speed <span class="mono" id="val-speed">0.50 m/s</span>
+          <label class="slider">
+            <span class="slider-head"><span class="slider-label">Belt speed</span><span class="slider-val mono" id="val-speed">0.50 m/s</span></span>
             <input id="sl-speed" type="range" min="0.10" max="1.00" step="0.01" value="0.50" />
           </label>
-          <label class="slider">Can pitch <span class="mono" id="val-pitch">200 mm</span>
+          <label class="slider">
+            <span class="slider-head"><span class="slider-label">Can pitch</span><span class="slider-val mono" id="val-pitch">200 mm</span></span>
             <input id="sl-pitch" type="range" min="0.12" max="0.40" step="0.01" value="0.20" />
           </label>
-          <label class="slider">Leak probability <span class="mono" id="val-prob">0%</span>
+          <label class="slider">
+            <span class="slider-head"><span class="slider-label">Leak probability</span><span class="slider-val mono" id="val-prob">0%</span></span>
             <input id="sl-prob" type="range" min="0" max="1" step="0.05" value="0" />
           </label>
-          <label class="slider">Leak SPL <span class="mono" id="val-spl">86.0 dB</span>
+          <label class="slider">
+            <span class="slider-head"><span class="slider-label">Leak SPL</span><span class="slider-val mono" id="val-spl">86.0 dB</span></span>
             <input id="sl-spl" type="range" min="50" max="100" step="0.5" value="86" />
           </label>
-          <label class="slider">Pinhole height <span class="mono" id="val-pz">67 mm</span>
+          <label class="slider">
+            <span class="slider-head"><span class="slider-label">Pinhole height</span><span class="slider-val mono" id="val-pz">67 mm</span></span>
             <input id="sl-pz" type="range" min="0.020" max="0.150" step="0.001" value="0.067" />
           </label>
-          <label class="slider">Pinhole angle <span class="mono" id="val-pa">0°</span>
+          <label class="slider">
+            <span class="slider-head"><span class="slider-label">Pinhole angle</span><span class="slider-val mono" id="val-pa">0°</span></span>
             <input id="sl-pa" type="range" min="-180" max="180" step="1" value="0" />
           </label>
-          <label class="slider">SNR <span class="mono" id="val-snr">20 dB</span>
+          <label class="slider">
+            <span class="slider-head"><span class="slider-label">SNR</span><span class="slider-val mono" id="val-snr">20 dB</span></span>
             <input id="sl-snr" type="range" min="0" max="40" step="1" value="20" />
           </label>
-          <label class="slider">Threshold <span class="mono" id="val-th">70 dB</span>
+          <label class="slider">
+            <span class="slider-head"><span class="slider-label">Threshold</span><span class="slider-val mono" id="val-th">70 dB</span></span>
             <input id="sl-th" type="range" min="40" max="95" step="0.5" value="70" />
           </label>
           <label class="select">Algorithm
