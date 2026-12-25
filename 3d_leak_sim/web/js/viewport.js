@@ -158,6 +158,10 @@ export class LeakViewport {
     this.setCamera("iso");
     this.resize();
     window.addEventListener("resize", () => this.resize());
+    if (typeof ResizeObserver !== "undefined" && this.canvas.parentElement) {
+      this._ro = new ResizeObserver(() => this.resize());
+      this._ro.observe(this.canvas.parentElement);
+    }
   }
 
   _buildParametric() {
@@ -369,8 +373,10 @@ export class LeakViewport {
   }
 
   resize() {
-    const w = this.canvas.clientWidth || this.canvas.parentElement.clientWidth;
-    const h = this.canvas.clientHeight || this.canvas.parentElement.clientHeight;
+    const parent = this.canvas.parentElement;
+    const rect = parent ? parent.getBoundingClientRect() : this.canvas.getBoundingClientRect();
+    const w = Math.floor(rect.width);
+    const h = Math.floor(rect.height);
     if (!w || !h) return;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();

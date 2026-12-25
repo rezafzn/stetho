@@ -76,7 +76,7 @@ def open_desktop(url: str) -> bool:
     except Exception:
         return False
     try:
-        webview.create_window(WINDOW_TITLE, url, width=1440, height=900, min_size=(1100, 720))
+        webview.create_window(WINDOW_TITLE, url, width=1440, height=900, min_size=(760, 560))
         webview.start()
         return True
     except Exception:
