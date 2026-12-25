@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Generated (UTC) | `2026-12-25T13:22:32Z` |
-| Git revision | `2e3a611f3d36b6fbfa7d847e6cde8dba91dfb5a9` |
+| Generated (UTC) | `2026-12-25T13:22:43Z` |
+| Git revision | `b4bdfad73b8e3060cac1464007eda068dd13dd4b` |
 | Engine version | `0.4.0` |
 | Seed | `20190422` |
 | Grid | `65 × 65` |
@@ -95,7 +95,7 @@ Array-to-kick travel is **95.0 mm**. At 0.50 m/s the ceiling is **190 ms**; at 1
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | DAS | 21.3 | 15.0 | 2.0 | 66.0 | 20.0 | 124.3 | 65.7 | -29.3 | 0.764 |
 | DAS+DR | 21.3 | 15.0 | 2.0 | 66.0 | 20.0 | 124.3 | 65.7 | -29.3 | 0.764 |
-| CLEAN | 21.3 | 38.4 | 2.0 | 66.0 | 20.0 | 147.7 | 42.3 | -52.7 | 0.643 |
+| CLEAN | 21.3 | 39.6 | 2.0 | 66.0 | 20.0 | 148.9 | 41.1 | -53.9 | 0.638 |
 
 ![Latency budget breakdown](assets/latency_budget.svg)
 
