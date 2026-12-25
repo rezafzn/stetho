@@ -43,6 +43,16 @@
       </button>
     </nav>
     <div class="status-cluster">
+      <label class="preset-inline" title="Stakeholder demo preset">
+        <span>Preset</span>
+        <select id="sel-preset-header" aria-label="Demo preset">
+          <option value="">Custom</option>
+          <option value="nominal">Nominal Production Line</option>
+          <option value="high_noise">High-Noise Factory Floor</option>
+          <option value="subtle_leak">Subtle Micro-Leak</option>
+          <option value="high_speed">High-Speed Belt Stress Test</option>
+        </select>
+      </label>
       <span id="conn-pill" class="pill">connecting</span>
       <span id="mode-pill" class="pill">sim</span>
       <span id="rate-pill" class="pill mono">— Hz</span>
@@ -74,6 +84,18 @@
         </div>
 
         <aside class="controls">
+          <h2>Demo preset</h2>
+          <label class="select">Scenario
+            <select id="sel-preset">
+              <option value="">Custom</option>
+              <option value="nominal">Nominal Production Line</option>
+              <option value="high_noise">High-Noise Factory Floor</option>
+              <option value="subtle_leak">Subtle Micro-Leak</option>
+              <option value="high_speed">High-Speed Belt Stress Test</option>
+            </select>
+          </label>
+          <p id="preset-desc" class="preset-desc">Manual controls. Choose a stakeholder preset to load a tested scenario.</p>
+
           <h2>Transport</h2>
           <div class="btn-row">
             <button id="btn-run">Play</button>

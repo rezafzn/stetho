@@ -77,6 +77,7 @@ MBD planning baseline for the Stetho 3D can-leak simulation and concept demo. Th
 | [docs/CONTROL_ARCHITECTURE.md](docs/CONTROL_ARCHITECTURE.md) | Inspection window, thresholding, belt-speed delay compensation, reject timing, and latency budget |
 | [docs/UI_AND_APP_SPEC.md](docs/UI_AND_APP_SPEC.md) | `pywebview` two-tab shell, Stetho detection UI, and FastAPI/WebSocket contract |
 | [docs/VERIFICATION_PLAN.md](docs/VERIFICATION_PLAN.md) | Quantitative metrics, analytical baselines, closed-loop scenarios, and build milestones |
+| [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md) | Measured Phase 4 sweep results, pass/fail gates, and latency-budget worksheet |
 
 ## Module 2: Stetho 3D Can Leak Simulator
 
@@ -102,6 +103,8 @@ python3 -m pip install -e .
 Desktop window (`pywebview`):
 
 ```bash
+python3 run_demo.py
+# or
 cd 3d_leak_sim
 python3 -m leak_sim --host 127.0.0.1 --port 8765
 ```
@@ -109,11 +112,16 @@ python3 -m leak_sim --host 127.0.0.1 --port 8765
 Browser fallback (same UI at `http://127.0.0.1:8765/`):
 
 ```bash
-cd 3d_leak_sim
-python3 -m leak_sim --browser --host 127.0.0.1 --port 8765
+python3 run_demo.py --browser --preset nominal
 ```
 
-If `pywebview` cannot start, the launcher falls back to the system browser. Use `--no-open` to serve the API and shell without opening a window.
+Headless serve (no window):
+
+```bash
+python3 run_demo.py --headless --preset high_speed
+```
+
+If `pywebview` cannot start, the launcher falls back to the system browser. If port 8765 is already in use, the launcher binds the next free port. Use `--preset` with `nominal`, `high_noise`, `subtle_leak`, or `high_speed`.
 
 Useful endpoints:
 
@@ -121,6 +129,7 @@ Useful endpoints:
 - `GET /api/health`
 - `GET /api/scene`
 - `GET /api/snapshot`
+- `GET /api/presets` / `POST /api/preset/{preset_id}` — stakeholder demo presets
 - `POST /api/command` with `{"cmd":"run"}` (also `pause`, `step`, `reset`, `spawn_can`, `set_auto_spawn`, `set_threshold`, `clear_log`)
 - `GET /api/logs` — timestamped system-log ring buffer
 - WebSocket `/ws/state` at 25 Hz (`state` snapshots include heatmap, profiles, KPIs, Object/Sensor status, and `system_log`)
@@ -132,9 +141,10 @@ CAD meshes: `python3 scripts/export_cad_glb.py` tessellates `simulation_3dsetup.
 ```bash
 cd 3d_leak_sim
 python3 -m pytest
+python3 scripts/run_verification.py --out ../docs/verification_out
 ```
 
-The suite covers CAD transforms, inverse-square and atmospheric attenuation, DAS / DAS+DR / CLEAN, closed-loop pass/reject timing, latency-budget handling, API/WebSocket contract checks, frontend static routes, launcher CLI flags, and a CPU frame-time benchmark.
+The pytest suite covers CAD transforms, inverse-square and atmospheric attenuation, DAS / DAS+DR / CLEAN, closed-loop pass/reject timing, latency-budget handling, API/WebSocket contract checks, frontend static routes, launcher CLI flags, stakeholder presets, a fast verification smoke sweep, and a CPU frame-time benchmark. The full MBD sweep writes `verification_results.json`, `verification_report.md`, and SVG charts. The committed summary is [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md).
 
 ## Roadmap: 3D Can Leak Detection System (MBD)
 

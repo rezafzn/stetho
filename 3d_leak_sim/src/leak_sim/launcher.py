@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import socket
 import threading
 import time
@@ -30,6 +32,16 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Serve FastAPI only; do not open a window or browser",
     )
+    parser.add_argument(
+        "--headless",
+        action="store_true",
+        help="Alias for --no-open: serve the API and shell without opening a window",
+    )
+    parser.add_argument(
+        "--preset",
+        default="",
+        help="Apply a built-in demo preset after the server starts (nominal, high_noise, subtle_leak, high_speed)",
+    )
     return parser
 
 
@@ -53,6 +65,18 @@ def wait_for_health(url: str, timeout_s: float = 12.0) -> bool:
         except (urllib.error.URLError, TimeoutError, ConnectionError, socket.timeout):
             time.sleep(0.1)
     return False
+
+
+def apply_preset_http(url: str, preset_id: str) -> bool:
+    target = url.rstrip("/") + f"/api/preset/{preset_id}"
+    req = urllib.request.Request(target, data=b"{}", method="POST")
+    req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=4.0) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+            return bool(payload.get("ok", True))
+    except (urllib.error.URLError, TimeoutError, ConnectionError, socket.timeout, json.JSONDecodeError, ValueError):
+        return False
 
 
 def start_server(host: str, port: int) -> threading.Thread:
@@ -100,6 +124,10 @@ def resolve_port(host: str, port: int) -> int:
 
 def launch(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.headless:
+        args.no_open = True
+    if args.preset:
+        os.environ["STETHO_PRESET"] = args.preset
     port = resolve_port(args.host, args.port)
     if args.port != 0 and port != args.port:
         print(f"Port {args.port} is already in use; using port {port} instead.")
@@ -108,6 +136,13 @@ def launch(argv: Sequence[str] | None = None) -> int:
     if not wait_for_health(url):
         print(f"Stetho server did not become ready at {url}")
         return 1
+    preset_id = args.preset or os.environ.get("STETHO_PRESET", "")
+    if preset_id:
+        if apply_preset_http(url, preset_id):
+            print(f"Applied preset: {preset_id}")
+        else:
+            print(f"Failed to apply preset {preset_id!r}")
+            return 1
     print(f"Stetho shell: {url}")
     if args.no_open:
         try:

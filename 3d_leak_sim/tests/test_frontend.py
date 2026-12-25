@@ -22,6 +22,8 @@ def test_web_shell_and_static_assets():
         assert "Stetho" in root.text
         assert "Simulation" in root.text
         assert "Detection" in root.text
+        assert "sel-preset" in root.text
+        assert "Nominal Production Line" in root.text
         css = client.get("/css/app.css")
         assert css.status_code == 200
         js = client.get("/js/app.js")
@@ -79,4 +81,7 @@ def test_launcher_cli_flags():
     browser = parse_args(["--browser", "--host", "127.0.0.1", "--port", "8765", "--no-open"])
     assert browser.browser is True
     assert browser.no_open is True
+    headless = parse_args(["--headless", "--preset", "nominal"])
+    assert headless.headless is True
+    assert headless.preset == "nominal"
     assert ui_url("127.0.0.1", 8765) == "http://127.0.0.1:8765/"

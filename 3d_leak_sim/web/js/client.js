@@ -35,6 +35,19 @@ export class StethoClient {
     return body;
   }
 
+  async applyPreset(presetId) {
+    const res = await fetch(`/api/preset/${encodeURIComponent(presetId)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const body = await res.json();
+    if (!res.ok || body.ok === false) {
+      throw new Error(body.detail?.error || body.error || `preset ${presetId} failed`);
+    }
+    return body;
+  }
+
   async patchConfig(payload) {
     const res = await fetch("/api/config", {
       method: "POST",
