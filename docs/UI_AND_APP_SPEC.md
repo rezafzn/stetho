@@ -7,7 +7,7 @@
 | Backend | FastAPI + NumPy + WebSockets |
 | Frontend | Two-tab web shell |
 | Detection UI reference | Stetho mockup (sidebar KPIs, heatmap, profile cuts, system log) |
-| Acoustic canvas reference | `acoustic_beamforming_sim.html` |
+| Acoustic canvas reference | `acoustic_beamforming_sim/` |
 | Contract stability | The same frontend must later connect to the Orange Pi 5 pipeline with no UI rewrite |
 
 This document is the implementation contract for the concept demo. Application code is out of scope for the planning change that introduced it.
@@ -36,7 +36,7 @@ Default bind: `127.0.0.1:8765`. The UI never owns belt integration, CSM formatio
 
 ## 2. Visual system
 
-Reuse the workstation tokens from `acoustic_beamforming_sim.html`:
+Reuse the workstation tokens from `acoustic_beamforming_sim/`:
 
 | Token | Value |
 |---|---|

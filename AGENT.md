@@ -6,14 +6,14 @@ This document provides context, engineering constraints, and coding conventions 
 
 This repository is a **Model-Based Design (MBD)** simulation suite for **Acoustic Beamforming** and **Can Leak Detection**.
 
-* **Current State:** 2D/XZ Acoustic Beamforming Simulator and Stetho mic-array layout tool (`acoustic_beamforming_sim.html`) plus the Stetho 3D can-leak engine, Tab 1 viewport, Tab 2 Detection UI, stakeholder demo presets, and closed-loop MBD verification sweeps in `3d_leak_sim/`.
+* **Current State:** 2D/XZ Acoustic Beamforming Simulator and Stetho mic-array layout tool (`acoustic_beamforming_sim/index.html`) plus the Stetho 3D can-leak engine, Tab 1 viewport, Tab 2 Detection UI, stakeholder demo presets, and closed-loop MBD verification sweeps in `3d_leak_sim/`.
 * **Next Phase:** Orange Pi 5 / SonicCam-64 edge backend speaking the same Tab 2 WebSocket contract.
 
 ## 2. Repository Map
 
 ```text
 .
-├── acoustic_beamforming_sim.html   # Single-file 2D/XZ Sound Camera simulator (HTML/CSS/JS)
+├── acoustic_beamforming_sim/       # 2D/XZ Sound Camera simulator: index.html + css/ + js/ (classic scripts, load order matters)
 ├── README.md                       # Project overview, equations, and MBD roadmap
 ├── AGENT.md                        # AI agent instructions (this file)
 ├── docs/                           # MBD planning documents
@@ -22,7 +22,7 @@ This repository is a **Model-Based Design (MBD)** simulation suite for **Acousti
 
 ## 3. Coding Conventions & Architecture
 
-### Web Simulations (`acoustic_beamforming_sim.html` & Future Simulators)
+### Web Simulations (`acoustic_beamforming_sim/` & Future Simulators)
 * **Zero-Build / Self-Contained Preference:** Keep standalone browser simulators dependency-free (or use minimal CDN imports only when necessary, e.g., Three.js for the upcoming 3D module) so they can be opened directly in a browser without a bundler.
 * **Performance & Memory:**
   * Use typed arrays (`Float32Array`, `Float64Array`, `Int32Array`) for acoustic grids, Cross-Spectral Matrices (CSM), and steering vectors.

@@ -10,7 +10,7 @@ This repository follows a **Model-Based Design (MBD)** workflow: before committi
 
 ```text
 .
-├── acoustic_beamforming_sim.html   # [Active] Interactive 2D/XZ Acoustic Beamforming Simulator
+├── acoustic_beamforming_sim/       # [Active] Interactive 2D/XZ Acoustic Beamforming Simulator (open index.html)
 ├── simulation_3dsetup.FCStd        # FreeCAD assembly for the 3D can-leak line
 ├── docs/                           # MBD planning documentation for the Stetho concept demo
 ├── 3d_leak_sim/                    # 3D can-leak engine, two-tab shell, Tab 1 viewport
@@ -21,12 +21,12 @@ This repository follows a **Model-Based Design (MBD)** workflow: before committi
 
 ## Module 1: Interactive Acoustic Beamforming Simulator
 
-**File:** `acoustic_beamforming_sim.html`
+**Entry point:** `acoustic_beamforming_sim/index.html` (styles in `css/`, scripts in `js/`)
 
 A self-contained, zero-dependency HTML5/Canvas workstation that models a **Sound "Camera"** (based on the review by *Chiariotti et al., 2019*) and doubles as a Stetho SonicCam-64 microphone-array layout and verification tool. It allows you to explore how array geometry, acoustic frequency, calibration errors, and signal-processing algorithms affect noise source localization performance in real time, then export a manufacturable PCB layout.
 
 ### Quick Start
-No build step or server is required. Simply open `acoustic_beamforming_sim.html` directly in any modern web browser (Chrome, Edge, Firefox, Safari).
+No build step or server is required. Simply open `acoustic_beamforming_sim/index.html` directly in any modern web browser (Chrome, Edge, Firefox, Safari).
 
 ### Key Capabilities
 

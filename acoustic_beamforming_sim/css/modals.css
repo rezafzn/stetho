@@ -1,0 +1,122 @@
+/* Modals */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.84);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+}
+
+.modal-backdrop.open {
+    display: flex;
+}
+
+.modal {
+    background: var(--bg-popover);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-popover);
+    width: 100%;
+    max-width: 740px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.modal.modal-array {
+    max-width: 680px;
+}
+
+.modal-head {
+    height: 52px;
+    min-height: 52px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.modal-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    overflow-y: auto;
+}
+
+.modal-array-canvas-box {
+    width: 100%;
+    height: 540px;
+    max-height: 70vh;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.analogy-diagrams {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.diagram-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    box-shadow: var(--rim-soft);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.diagram-card-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.analogy-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.analogy-table th,
+.analogy-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border-hairline);
+    text-align: left;
+}
+
+.analogy-table th {
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: var(--bg-recessed);
+}
+
+.analogy-table tbody tr:hover td {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.analogy-table td {
+    color: var(--text-primary);
+}
+
+.analogy-table td.mono {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}

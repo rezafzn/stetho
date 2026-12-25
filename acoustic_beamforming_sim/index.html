@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acoustic beamforming simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/topbar.css" />
+    <link rel="stylesheet" href="css/controls.css" />
+    <link rel="stylesheet" href="css/panels.css" />
+    <link rel="stylesheet" href="css/modals.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+</head>
+
+<body>
+    <div class="app-shell">
+        <!-- Top Bar (52px) -->
+        <header class="topbar">
+            <div class="brand">
+                <img src="img/STHETHO.svg" alt="STHETHO" class="brand-logo" />
+            </div>
+
+            <!-- Chrome-style workspace tabs (DESIGN.md 5.1) -->
+            <nav class="tabs" role="tablist" aria-label="Workspace views">
+                <button class="tab active" type="button" role="tab" id="tabBtnCamera" data-tab="camera"
+                    aria-selected="true" title="Sound map, profiles & telemetry">
+                    <svg class="tab-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                        stroke-width="1.5" aria-hidden="true">
+                        <circle cx="8" cy="8" r="5.5" />
+                        <circle cx="8" cy="8" r="2.2" />
+                        <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2" />
+                    </svg>
+                    <span>Sound Camera</span>
+                </button>
+                <button class="tab" type="button" role="tab" id="tabBtnArray" data-tab="array"
+                    aria-selected="false" title="Full-width array & co-array view">
+                    <svg class="tab-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                        stroke-width="1.5" aria-hidden="true">
+                        <circle cx="8" cy="8" r="1.4" />
+                        <circle cx="8" cy="3" r="1" />
+                        <circle cx="8" cy="13" r="1" />
+                        <circle cx="3" cy="8" r="1" />
+                        <circle cx="13" cy="8" r="1" />
+                        <circle cx="4.5" cy="4.5" r="0.9" />
+                        <circle cx="11.5" cy="11.5" r="0.9" />
+                    </svg>
+                    <span>Array &amp; Co-array</span>
+                </button>
+            </nav>
+
+            <div class="topbar-right">
+                <div class="preset-inline">
+                    <span>Mode</span>
+                    <select id="selPreset" title="Select a simulation preset scenario">
+                        <option value="stetho" title="Stetho SonicCam-64 CAD layout, 64 mics, 40 kHz, can-surface stand-off">Stetho CAD</option>
+                        <option value="canleak" title="Ultrasonic gas leak from a can (40 kHz, D=15 cm, z=50 cm, DAS+DR)">Can leak</option>
+                        <option value="psf" title="Single source point spread function">Single PSF</option>
+                        <option value="rayleigh" title="Two sources near the Rayleigh resolution limit">Rayleigh</option>
+                        <option value="aliasing" title="Regular grid above spatial aliasing frequency">Aliasing</option>
+                        <option value="calibration" title="Position and phase calibration mismatch">Calibration</option>
+                        <option value="ghost" title="Reflective wall ghost source">Ghost</option>
+                        <option value="clean" title="CLEAN deconvolution with unequal sources">CLEAN</option>
+                    </select>
+                </div>
+                <button class="btn" id="btnAnalogy"
+                    title="Compare sound camera beamforming parameters to an optical camera lens">
+                    <span class="icon-box">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                            stroke-width="1.5">
+                            <circle cx="8" cy="8" r="5" />
+                            <circle cx="8" cy="8" r="1.5" />
+                        </svg>
+                    </span>
+                    Optical analogy
+                </button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Workstation -->
+        <main class="workstation">
+            <!-- Left Parameter Sidebar (276px) -->
+            <aside class="sidebar">
+                <!-- Array design -->
+                <section class="param-section">
+                    <div class="section-title">Array design</div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head"><span class="ctrl-label">Topology</span></div>
+                        <select id="selTopology" title="Microphone array geometry pattern used for beamforming">
+                            <option value="soniccam64">SonicCam-64 CAD Vogel</option>
+                            <option value="vogel">Vogel spiral</option>
+                            <option value="vogel_tapered">Tapered Vogel</option>
+                            <option value="underbrink">True Underbrink</option>
+                            <option value="fermat">Fermat / sunflower</option>
+                            <option value="spiral">Legacy multi-arm spiral</option>
+                            <option value="grid">Square grid</option>
+                            <option value="ring">Circular ring</option>
+                            <option value="linear">Linear array</option>
+                            <option value="random">Random sparse</option>
+                            <option value="import">CSV / JSON import</option>
+                        </select>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head"><span class="ctrl-label">Import layout</span></div>
+                        <input type="file" id="fileImport" accept=".csv,.json,text/csv,application/json"
+                            title="Load custom mic X/Y coordinates from a CSV or JSON file" />
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head"><span class="ctrl-label">Sample rate f_s</span></div>
+                        <select id="selFs" title="ADC sample rate; Nyquist limit is f_s / 2">
+                            <option value="96000">96 kS/s (Nyquist 48 kHz)</option>
+                            <option value="48000">48 kS/s (Nyquist 24 kHz)</option>
+                        </select>
+                    </div>
+
+                    <div class="ctrl-row" id="exportRow">
+                        <div class="ctrl-head"><span class="ctrl-label">Export layout</span></div>
+                        <div class="export-grid">
+                            <button class="btn btn-sm" id="btnExportCsv" type="button"
+                                title="Export mic coordinates in meters and millimeters as CSV">CSV</button>
+                            <button class="btn btn-sm" id="btnExportJson" type="button"
+                                title="Export full array metadata and coordinates as JSON">JSON</button>
+                            <button class="btn btn-sm" id="btnExportXml" type="button"
+                                title="Export Acoular-compatible micgeom.xml array definition">micgeom.xml</button>
+                            <button class="btn btn-sm" id="btnExportKicad" type="button"
+                                title="Export KiCad pick-and-place component placement CSV (mm)">KiCad</button>
+                        </div>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head">
+                            <span class="ctrl-label">Mic count M</span>
+                            <span class="ctrl-val" id="valM">24</span>
+                        </div>
+                        <input type="range" id="rngM" min="8" max="64" step="1" value="24" />
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head">
+                            <span class="ctrl-label">Aperture D</span>
+                            <span class="ctrl-val" id="valD">0.15 m</span>
+                        </div>
+                        <input type="range" id="rngD" min="0.05" max="2.00" step="0.01" value="0.15" />
+                    </div>
+
+                    <label class="check-row"
+                        title="Apply Hanning amplitude weighting across array radius to suppress sidelobes">
+                        <span>Hanning radial shading</span>
+                        <input type="checkbox" id="chkHanning" />
+                    </label>
+                </section>
+
+                <!-- Acoustic & test setup -->
+                <section class="param-section">
+                    <div class="section-title">Acoustic and test setup</div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head">
+                            <span class="ctrl-label">Frequency f</span>
+                            <span class="ctrl-val" id="valFreq">40.0 kHz</span>
+                        </div>
+                        <input type="range" id="rngFreq" min="2.301" max="4.903" step="0.004" value="4.602" />
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head">
+                            <span class="ctrl-label">Focus distance z</span>
+                            <span class="ctrl-val" id="valZ">0.50 m</span>
+                        </div>
+                        <input type="range" id="rngZ" min="0.20" max="6.00" step="0.05" value="0.50" />
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head">
+                            <span class="ctrl-label">Source depth offset Δz</span>
+                            <span class="ctrl-val" id="valDz">0.00 m</span>
+                        </div>
+                        <input type="range" id="rngDz" min="-1.00" max="1.00" step="0.05" value="0.00" />
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head">
+                            <span class="ctrl-label">Dynamic range</span>
+                            <span class="ctrl-val" id="valDyn">15 dB</span>
+                        </div>
+                        <input type="range" id="rngDyn" min="6" max="30" step="1" value="15" />
+                    </div>
+                </section>
+
+                <!-- Sources & environment -->
+                <section class="param-section">
+                    <div class="section-title">Sources and environment</div>
+
+                    <div class="seg-control">
+                        <button class="seg-btn active" data-srcmode="single"
+                            title="Simulate one acoustic point source">Single source</button>
+                        <button class="seg-btn" data-srcmode="dual"
+                            title="Simulate two independent sources to test Rayleigh separation">Dual sources</button>
+                    </div>
+
+                    <div id="dualControls" style="display:none; flex-direction:column; gap:12px;">
+                        <div class="ctrl-row">
+                            <div class="ctrl-head">
+                                <span class="ctrl-label">Dual spacing Δs</span>
+                                <span class="ctrl-val" id="valDualSpacing">0.44 m</span>
+                            </div>
+                            <input type="range" id="rngDualSpacing" min="0.05" max="1.20" step="0.01" value="0.44" />
+                        </div>
+                        <div class="ctrl-row">
+                            <div class="ctrl-head">
+                                <span class="ctrl-label">Source 2 level</span>
+                                <span class="ctrl-val" id="valSrc2Lvl">0.0 dB</span>
+                            </div>
+                            <input type="range" id="rngSrc2Lvl" min="-12" max="0" step="0.5" value="0" />
+                        </div>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head">
+                            <span class="ctrl-label">Sensor SNR</span>
+                            <span class="ctrl-val" id="valSnr">25 dB</span>
+                        </div>
+                        <input type="range" id="rngSnr" min="0" max="40" step="1" value="25" />
+                    </div>
+
+                    <label class="check-row"
+                        title="Add a specular mirror image source from a nearby reflective surface">
+                        <span>Reflective wall ghost source</span>
+                        <input type="checkbox" id="chkWall" />
+                    </label>
+
+                    <div class="ctrl-row" id="wallReflRow" style="display:none;">
+                        <div class="ctrl-head">
+                            <span class="ctrl-label">Wall reflection R</span>
+                            <span class="ctrl-val" id="valWallR">0.75</span>
+                        </div>
+                        <input type="range" id="rngWallR" min="0.10" max="0.95" step="0.05" value="0.75" />
+                    </div>
+                </section>
+
+                <!-- Calibration errors -->
+                <section class="param-section">
+                    <div class="section-title">
+                        <span>Calibration errors</span>
+                        <button class="btn btn-sm" id="btnReroll"
+                            title="Generate a new deterministic random seed for position jitter, phase mismatch, and sparse arrays">Re-roll seed</button>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head">
+                            <span class="ctrl-label">Mic position jitter σ_pos</span>
+                            <span class="ctrl-val" id="valPosErr">0.0 mm</span>
+                        </div>
+                        <input type="range" id="rngPosErr" min="0" max="15" step="0.5" value="0" />
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head">
+                            <span class="ctrl-label">Phase mismatch σ_φ</span>
+                            <span class="ctrl-val" id="valPhaseErr">0 deg</span>
+                        </div>
+                        <input type="range" id="rngPhaseErr" min="0" max="45" step="1" value="0" />
+                    </div>
+                </section>
+
+                <!-- Processing method -->
+                <section class="param-section">
+                    <div class="section-title">Processing method</div>
+
+                    <div class="seg-control">
+                        <button class="seg-btn active" data-algo="das"
+                            title="Frequency-domain Delay-and-Sum beamforming using the Cross-Spectral Matrix">DAS</button>
+                        <button class="seg-btn" data-algo="dr"
+                            title="Delay-and-Sum with Diagonal Removal to suppress uncorrelated sensor noise">DAS + DR</button>
+                        <button class="seg-btn" data-algo="clean"
+                            title="Iterative CLEAN deconvolution to strip sidelobes and sharpen peaks">CLEAN</button>
+                    </div>
+
+                    <div id="cleanControls" style="display:none; flex-direction:column; gap:12px;">
+                        <div class="ctrl-row">
+                            <div class="ctrl-head">
+                                <span class="ctrl-label">CLEAN loop gain</span>
+                                <span class="ctrl-val" id="valCleanGain">0.25</span>
+                            </div>
+                            <input type="range" id="rngCleanGain" min="0.10" max="0.60" step="0.05" value="0.25" />
+                        </div>
+                        <div class="ctrl-row">
+                            <div class="ctrl-head">
+                                <span class="ctrl-label">CLEAN iterations</span>
+                                <span class="ctrl-val" id="valCleanIter">25</span>
+                            </div>
+                            <input type="range" id="rngCleanIter" min="5" max="60" step="5" value="25" />
+                        </div>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <div class="ctrl-head"><span class="ctrl-label">Map view</span></div>
+                        <div class="seg-control">
+                            <button class="seg-btn active" data-view="xy"
+                                title="Front-facing acoustic heatmap at focus distance z">XY front map</button>
+                            <button class="seg-btn" data-view="xz"
+                                title="Top-down depth slice showing range resolution along z">XZ depth slice</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Can leak reference defaults -->
+                <section class="param-section">
+                    <div class="section-title">Can leak reference (40 kHz)</div>
+                    <div class="ref-card">
+                        <div class="ref-row"><span>Target band</span><span class="ref-val">40.0 kHz</span></div>
+                        <div class="ref-row"><span>Wavelength λ / (λ/2)</span><span class="ref-val">8.6 / 4.3 mm</span></div>
+                        <div class="ref-row"><span>Sample rate f_s</span><span class="ref-val">≥ 96 kS/s</span></div>
+                        <div class="ref-row"><span>Array D / M</span><span class="ref-val">CAD 14.86 cm / 64 ch</span></div>
+                        <div class="ref-row"><span>Stand-off z</span><span class="ref-val">0.3125–0.335 m</span></div>
+                        <div class="ref-row"><span>CAD can</span><span class="ref-val">Ø45 × 166 mm</span></div>
+                        <div class="ref-row"><span>MEMS package</span><span class="ref-val">SPH0641 3.50×2.65 mm</span></div>
+                        <div class="ref-row"><span>Scan window</span><span class="ref-val">40 × 40 cm</span></div>
+                        <div class="ref-row"><span>Rayleigh Δx</span><span class="ref-val">34.9 mm</span></div>
+                        <div class="ref-row"><span>Air atten. α (50% RH)</span><span class="ref-val">1.3 dB/m</span></div>
+                        <div class="ref-row"><span>Processing</span><span class="ref-val">DAS + DR</span></div>
+                        <div class="ref-note" id="canLeakLossNote">At z = 0.50 m: α·z = 0.65 dB</div>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- Center Sound Camera Viewport -->
+            <section class="center-viewport">
+                <div class="viewport-header">
+                    <div class="viewport-title-group">
+                        <span class="viewport-title" id="viewportTitle">XY front acoustic map (z = 2.00 m)</span>
+                        <span class="cursor-readout" id="cursorReadout">x = 0.00 m, y = 0.00 m · 80.0 dB</span>
+                    </div>
+                    <div class="viewport-actions">
+                        <span class="hint-text">Drag sources on map</span>
+                        <button class="btn btn-sm" id="btnResetSources"
+                            title="Restore simulated acoustic source(s) to default positions">Reset sources</button>
+                    </div>
+                </div>
+
+                <div class="canvas-pair">
+                    <div class="map-box">
+                        <canvas id="mapCanvas" class="fill-canvas"></canvas>
+                    </div>
+                    <div class="profile-y-box">
+                        <canvas id="profileYCanvas" class="fill-canvas"></canvas>
+                    </div>
+                    <div class="profile-box">
+                        <canvas id="profileCanvas" class="fill-canvas"></canvas>
+                    </div>
+                    <div class="profile-corner">
+                        <span class="corner-title">Crosshair cuts</span>
+                        <div class="corner-meta">
+                            <span id="cornerSliceX">x = 0.00 m</span>
+                            <span id="cornerSliceY">y = 0.00 m</span>
+                            <span id="cornerBwY">Δy -3dB: 0.44 m</span>
+                        </div>
+                        <button class="btn btn-sm" id="btnCenterCuts" style="width:100%; justify-content:center;"
+                            title="Snap X and Y crosshair profile cuts back to the map center (0, 0)">Center
+                            cuts</button>
+                    </div>
+                </div>
+
+                <!-- Bottom 4-Card Numeric Telemetry Row -->
+                <div class="telemetry-row">
+                    <div class="telemetry-card">
+                        <span class="tele-label">Wavelength λ</span>
+                        <span class="tele-val" id="teleLambda">17.2 cm</span>
+                        <span class="tele-sub" id="teleHalfLambda">λ/2 = 8.6 cm</span>
+                    </div>
+                    <div class="telemetry-card">
+                        <span class="tele-label">Rayleigh width Δx</span>
+                        <span class="tele-val" id="teleRayleigh">0.52 m</span>
+                        <span class="tele-sub" id="teleMeasBw">Measured -3 dB: 0.44 m</span>
+                    </div>
+                    <div class="telemetry-card">
+                        <span class="tele-label">Max sidelobe ratio (MSR)</span>
+                        <span class="tele-val" id="teleMSR">12.4 dB</span>
+                        <span class="tele-sub" id="teleMSL">PSF MSL: -12.4 dB</span>
+                    </div>
+                    <div class="telemetry-card">
+                        <span class="tele-label">Spatial aliasing limit</span>
+                        <span class="tele-val">
+                            <span class="status-dot dot-ok" id="teleAliasDot"></span>
+                            <span id="teleFalias">2.45 kHz</span>
+                        </span>
+                        <span class="tele-sub" id="teleAliasState">Nominal (f ≤ f_alias)</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Inspection Column (364px) / Dedicated Array & Co-array Tab -->
+            <aside class="inspector-col" id="inspectorCol">
+                <div class="inspector-head">
+                    <div class="inspector-title-row">
+                        <span class="inspector-title">Array and co-array</span>
+                        <div class="inspector-btn-group">
+                            <button class="btn btn-sm" id="btnOpenArrayTab" type="button"
+                                title="Open Array & Co-array in its dedicated full-width tab">
+                                Open tab
+                            </button>
+                            <button class="btn btn-sm" id="btnExpandArray" title="Expand array inspector">
+                                <span class="icon-box">
+                                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                                        stroke-width="1.6">
+                                        <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9" />
+                                    </svg>
+                                </span>
+                                Expand
+                            </button>
+                        </div>
+                    </div>
+                    <div class="seg-control">
+                        <button class="seg-btn active" data-arrview="geometry"
+                            title="Physical microphone X/Y positions, spacing, and aperture">Geometry</button>
+                        <button class="seg-btn" data-arrview="coarray"
+                            title="Difference co-array showing all unique baseline vector pairs">Co-array</button>
+                    </div>
+                </div>
+
+                <div class="overlay-toolbar" id="geomOverlayToolbar">
+                    <div class="seg-control">
+                        <button class="seg-btn active" data-distmode="nearest"
+                            title="Show nearest-neighbor distance labels and highlight minimum spacing d_min">Nearest</button>
+                        <button class="seg-btn" data-distmode="links"
+                            title="Draw pitch and connecting baseline links between nearby microphones">Pitch / links</button>
+                        <button class="seg-btn" data-distmode="measure"
+                            title="Interactive caliper mode: click mic A, then hover or click mic B">Measure</button>
+                        <button class="seg-btn" data-distmode="off"
+                            title="Hide distance overlay annotations for a clean mic layout view">Off</button>
+                    </div>
+                    <div class="overlay-checks">
+                        <label class="check-inline" title="Show microphone index labels on the array plot">
+                            <input type="checkbox" id="chkMicIds" checked />
+                            Mic IDs
+                        </label>
+                        <label class="check-inline" title="Show outer array aperture diameter D circle and dimension">
+                            <input type="checkbox" id="chkApertureD" checked />
+                            Aperture D
+                        </label>
+                        <label class="check-inline" title="Render true-scale SPH0641LU4H-1 package footprints (3.50×2.65 mm), keepout envelope, pins, and acoustic port to visually verify clearance">
+                            <input type="checkbox" id="chkMicFootprint" />
+                            Footprint
+                        </label>
+                        <span class="hint-text" id="denseHint">Hover mic for local distances</span>
+                    </div>
+                </div>
+
+                <div class="array-canvas-box">
+                    <canvas id="arrayCanvas" class="fill-canvas"></canvas>
+                    <div class="array-zoom-controls" aria-label="Array zoom controls">
+                        <button class="array-zoom-btn" type="button" data-array-zoom="out" title="Zoom out (scroll down)">−</button>
+                        <button class="array-zoom-btn array-zoom-readout" type="button" data-array-zoom="reset" id="arrayZoomLevel" title="Reset zoom and pan (double-click canvas)">100%</button>
+                        <button class="array-zoom-btn" type="button" data-array-zoom="in" title="Zoom in (scroll up)">+</button>
+                    </div>
+                </div>
+
+                <div class="inspector-meta">
+                    <div class="caliper-strip" id="caliperStrip">
+                        <span>Click a mic to pin reference A, hover B to measure</span>
+                    </div>
+
+                    <div class="geom-grid">
+                        <div class="geom-card">
+                            <span class="geom-label">Min spacing (d_min)</span>
+                            <span class="geom-val" id="geomDmin">7.0 cm</span>
+                            <span class="geom-sub" id="geomDminRatio">0.81× λ/2</span>
+                        </div>
+                        <div class="geom-card">
+                            <span class="geom-label">Mean NN spacing</span>
+                            <span class="geom-val" id="geomMeanNN">11.4 cm</span>
+                            <span class="geom-sub" id="geomMeanNNSub">Across 24 mics</span>
+                        </div>
+                        <div class="geom-card">
+                            <span class="geom-label">Aperture (d_max)</span>
+                            <span class="geom-val" id="geomDmax">80.0 cm</span>
+                            <span class="geom-sub" id="geomDmaxSub">Nominal D = 0.80 m</span>
+                        </div>
+                        <div class="geom-card">
+                            <span class="geom-label">Unique pairs</span>
+                            <span class="geom-val" id="geomPairs">276</span>
+                            <span class="geom-sub" id="geomPairsUnder">12 pairs ≤ λ/2</span>
+                        </div>
+                    </div>
+                    <div class="geom-card">
+                        <span class="geom-label">Manufacturability (SPH0641LU4H-1)</span>
+                        <span class="mfg-pill" id="mfgBadge">PASS</span>
+                        <span class="geom-sub">3.50×2.65 mm + keepout · Ø3.2 mm port · Ø24 mm camera</span>
+                    </div>
+
+                    <div class="hist-section">
+                        <div class="hist-head">
+                            <span>Baseline distance distribution</span>
+                            <span class="tabular" id="histLambdaLabel">λ/2 = 8.6 cm</span>
+                        </div>
+                        <div class="hist-box">
+                            <canvas id="histCanvas" class="fill-canvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Expand Array Geometry Modal (640px) -->
+    <div class="modal-backdrop" id="arrayModal">
+        <div class="modal modal-array">
+            <div class="modal-head">
+                <span class="modal-title">Array geometry and distance inspector</span>
+                <button class="btn btn-sm" id="btnCloseArrayModal">Close</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-array-canvas-box" style="position: relative;">
+                    <canvas id="arrayModalCanvas" class="fill-canvas"></canvas>
+                    <div class="array-zoom-controls" aria-label="Array modal zoom controls">
+                        <button class="array-zoom-btn" type="button" data-array-zoom="out" title="Zoom out (scroll down)">−</button>
+                        <button class="array-zoom-btn array-zoom-readout" type="button" data-array-zoom="reset" id="modalArrayZoomLevel" title="Reset zoom and pan (double-click canvas)">100%</button>
+                        <button class="array-zoom-btn" type="button" data-array-zoom="in" title="Zoom in (scroll up)">+</button>
+                    </div>
+                </div>
+                <div class="caliper-strip" id="modalCaliperStrip">
+                    <span>Click a mic to pin reference A, hover B to measure</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Optical Camera Analogy Modal (Fig. 1a & 1b) -->
+    <div class="modal-backdrop" id="analogyModal">
+        <div class="modal">
+            <div class="modal-head">
+                <span class="modal-title">Sound camera vs optical camera analogy (Chiariotti et al., 2019)</span>
+                <button class="btn btn-sm" id="btnCloseAnalogy">Close</button>
+            </div>
+            <div class="modal-body">
+                <div class="analogy-diagrams">
+                    <div class="diagram-card">
+                        <div class="diagram-card-title">Sound camera (Fig. 1a)</div>
+                        <svg viewBox="0 0 320 110" width="100%" height="110" fill="none" stroke="currentColor"
+                            stroke-width="1.3">
+                            <circle cx="24" cy="55" r="5" stroke="#f4f4f4" />
+                            <path d="M36 42a18 18 0 0 1 0 26M46 32a32 32 0 0 1 0 46" stroke="#8a8a8a"
+                                stroke-dasharray="3 3" />
+                            <line x1="86" y1="20" x2="86" y2="90" stroke="#b0b0b0" />
+                            <circle cx="86" cy="28" r="2.5" fill="#f4f4f4" />
+                            <circle cx="86" cy="46" r="2.5" fill="#f4f4f4" />
+                            <circle cx="86" cy="64" r="2.5" fill="#f4f4f4" />
+                            <circle cx="86" cy="82" r="2.5" fill="#f4f4f4" />
+                            <rect x="116" y="34" width="54" height="42" rx="4" stroke="#b0b0b0" />
+                            <text x="143" y="53" fill="#f4f4f4" stroke="none" font-size="9" text-anchor="middle"
+                                font-family="Inter, sans-serif">Delay</text>
+                            <text x="143" y="65" fill="#b0b0b0" stroke="none" font-size="9" text-anchor="middle"
+                                font-family="Inter, sans-serif">and sum</text>
+                            <line x1="89" y1="55" x2="116" y2="55" stroke="#8a8a8a" />
+                            <line x1="170" y1="55" x2="198" y2="55" stroke="#8a8a8a" />
+                            <rect x="198" y="28" width="44" height="54" rx="4" stroke="#f4f4f4" />
+                            <text x="220" y="53" fill="#f4f4f4" stroke="none" font-size="9" text-anchor="middle"
+                                font-family="Inter, sans-serif">Map</text>
+                            <text x="220" y="64" fill="#b0b0b0" stroke="none" font-size="8" text-anchor="middle"
+                                font-family="Inter, sans-serif">[dB]</text>
+                            <line x1="242" y1="55" x2="262" y2="55" stroke="#8a8a8a" />
+                            <polyline points="266,76 276,72 284,36 292,72 304,76" stroke="#f4f4f4" />
+                            <text x="24" y="98" fill="#b0b0b0" stroke="none" font-size="9" text-anchor="middle"
+                                font-family="Inter, sans-serif">Source</text>
+                            <text x="86" y="102" fill="#b0b0b0" stroke="none" font-size="9" text-anchor="middle"
+                                font-family="Inter, sans-serif">Array D</text>
+                            <text x="285" y="98" fill="#b0b0b0" stroke="none" font-size="9" text-anchor="middle"
+                                font-family="Inter, sans-serif">Profile</text>
+                        </svg>
+                    </div>
+                    <div class="diagram-card">
+                        <div class="diagram-card-title">Optical camera (Fig. 1b)</div>
+                        <svg viewBox="0 0 320 110" width="100%" height="110" fill="none" stroke="currentColor"
+                            stroke-width="1.3">
+                            <circle cx="24" cy="55" r="5" stroke="#f4f4f4" />
+                            <line x1="30" y1="55" x2="96" y2="28" stroke="#8a8a8a" stroke-dasharray="3 3" />
+                            <line x1="30" y1="55" x2="96" y2="82" stroke="#8a8a8a" stroke-dasharray="3 3" />
+                            <path d="M96 22 Q108 55 96 88 Q84 55 96 22 Z" stroke="#f4f4f4" />
+                            <line x1="96" y1="28" x2="180" y2="55" stroke="#8a8a8a" />
+                            <line x1="96" y1="82" x2="180" y2="55" stroke="#8a8a8a" />
+                            <line x1="180" y1="26" x2="180" y2="84" stroke="#b0b0b0" stroke-width="2" />
+                            <line x1="184" y1="55" x2="210" y2="55" stroke="#8a8a8a" />
+                            <rect x="210" y="28" width="44" height="54" rx="4" stroke="#b0b0b0" />
+                            <text x="232" y="58" fill="#f4f4f4" stroke="none" font-size="9" text-anchor="middle"
+                                font-family="Inter, sans-serif">Image</text>
+                            <line x1="254" y1="55" x2="270" y2="55" stroke="#8a8a8a" />
+                            <polyline points="274,76 284,74 290,38 296,74 306,76" stroke="#b0b0b0" />
+                            <text x="24" y="98" fill="#b0b0b0" stroke="none" font-size="9" text-anchor="middle"
+                                font-family="Inter, sans-serif">Light</text>
+                            <text x="96" y="102" fill="#b0b0b0" stroke="none" font-size="9" text-anchor="middle"
+                                font-family="Inter, sans-serif">Lens D</text>
+                            <text x="180" y="102" fill="#b0b0b0" stroke="none" font-size="9" text-anchor="middle"
+                                font-family="Inter, sans-serif">Pixels</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <table class="analogy-table">
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Sound camera</th>
+                            <th>Optical camera</th>
+                            <th>Live value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Aperture</td>
+                            <td>Microphone array diameter D</td>
+                            <td>Lens aperture diameter</td>
+                            <td class="mono" id="anD">0.80 m</td>
+                        </tr>
+                        <tr>
+                            <td>Wavelength</td>
+                            <td>Acoustic wave λ = c / f</td>
+                            <td>Light wavelength (400–700 nm)</td>
+                            <td class="mono" id="anLambda">17.2 cm</td>
+                        </tr>
+                        <tr>
+                            <td>Focus distance</td>
+                            <td>Scan plane distance z</td>
+                            <td>Object focal plane</td>
+                            <td class="mono" id="anZ">2.00 m</td>
+                        </tr>
+                        <tr>
+                            <td>Rayleigh resolution</td>
+                            <td>Δx = 1.22 · λ · z / D</td>
+                            <td>Airy disk diffraction limit</td>
+                            <td class="mono" id="anRayleigh">0.52 m</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/constants.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/geometry.js"></script>
+    <script src="js/physics.js"></script>
+    <script src="js/render_map.js"></script>
+    <script src="js/render_array.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/io.js"></script>
+    <script src="js/widgets.js"></script>
+    <script src="js/main.js"></script>
+</body>
+
+</html>

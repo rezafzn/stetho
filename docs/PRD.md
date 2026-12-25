@@ -14,7 +14,7 @@ Stetho is an automated ultrasonic gas-leak inspection system for an **aerosol ca
 
 This repository will implement a **Model-Based Design (MBD) simulation and concept demo** of that system. The demo must run smoothly and cheaply on a range of devices, including a lightweight desktop wrapper and a normal web browser. The simulation exists to validate geometry, ultrasonic leak physics, beamforming, detection thresholds, and reject timing **before** microphone-array fabrication, FPGA bring-up, and Orange Pi 5 edge deployment.
 
-The existing module `acoustic_beamforming_sim.html` remains the analytical 2D/XZ sound-camera reference. The 3D line simulation is a new module that must stay consistent with that physics baseline and with `AGENT.md`.
+The existing module `acoustic_beamforming_sim/` remains the analytical 2D/XZ sound-camera reference. The 3D line simulation is a new module that must stay consistent with that physics baseline and with `AGENT.md`.
 
 ## 2. Problem and use case
 
@@ -71,7 +71,7 @@ Primary demo scenarios are specified in `VERIFICATION_PLAN.md`: all-pass line, s
 | Stream rate | ~20–30 Hz state updates | Smooth demo motion without saturating low-end devices |
 | Frontend | Two-tab web shell | Tab 1: Three.js 3D sim. Tab 2: Stetho detection UI |
 | 3D assets | Lightweight `.glb` exported from `simulation_3dsetup.FCStd`, with a parametric fallback | CAD fidelity when export succeeds; demo still runs if meshes are missing |
-| Detection viewport | Typed-array HTML5 `<canvas>` heatmap and synchronized 1D X/Y profile cuts, reused from `acoustic_beamforming_sim.html` | Same dark workstation aesthetic and pixel-aligned profiles |
+| Detection viewport | Typed-array HTML5 `<canvas>` heatmap and synchronized 1D X/Y profile cuts, reused from `acoustic_beamforming_sim/` | Same dark workstation aesthetic and pixel-aligned profiles |
 
 The backend is the single source of truth. The frontend renders state; it does not integrate the physics clock.
 
@@ -140,7 +140,7 @@ Target hardware alignment (simulation must remain compatible with these constrai
 | FR-U2 | Tab 1 renders the live 3D line, heatmap/beam overlay, and environment / leak / belt controls. |
 | FR-U3 | Tab 2 matches the Stetho detection mockup: sidebar KPIs, acoustic viewport, colour bar, profile cuts, and system log. |
 | FR-U4 | Use the JSON / WebSocket contract in `UI_AND_APP_SPEC.md`. The same contract is the future Orange Pi interface. |
-| FR-U5 | Keep the dark engineering aesthetic of `acoustic_beamforming_sim.html` (`#000000` canvas, `#0a0a0a` panels, tabular monospace telemetry). |
+| FR-U5 | Keep the dark engineering aesthetic of `acoustic_beamforming_sim/` (`#000000` canvas, `#0a0a0a` panels, tabular monospace telemetry). |
 
 ## 9. Performance and device requirements
 

@@ -6,7 +6,7 @@
 | Band | ~40 kHz pinhole leak |
 | Array | SonicCam-64, 64 CAD ports |
 | Engine owner | Python backend (NumPy), deterministic clock |
-| Reference implementation | `acoustic_beamforming_sim.html` (2D/XZ CSM, DAS, DR, CLEAN) |
+| Reference implementation | `acoustic_beamforming_sim/` (2D/XZ CSM, DAS, DR, CLEAN) |
 | Geometry | `docs/SCENE_SPEC.md` |
 
 SI units in the engine: metres, seconds, hertz, pascals. UI may display millimetres and dB. Speed of sound and attenuation follow `AGENT.md`.
@@ -132,7 +132,7 @@ Hardware alignment, not a PDM emulator:
 
 - Knowles `SPH0641LU4H-1`, ultrasonic response to ~80 kHz.
 - Front-end delivers 96 kS/s PCM.
-- Simulation starts from PCM snapshots or from the equivalent narrowband phasors. The concept demo default is the narrowband phasor path, which matches `acoustic_beamforming_sim.html`. A PCM path may be added after the phasor path passes verification.
+- Simulation starts from PCM snapshots or from the equivalent narrowband phasors. The concept demo default is the narrowband phasor path, which matches `acoustic_beamforming_sim/`. A PCM path may be added after the phasor path passes verification.
 
 Channel count is 64. The engine must also run 16- and 32-channel subsets for prototype comparisons, using the first `M` IDs only when a subset is requested, and must report the resulting `d_min` and `f_alias`.
 
