@@ -83,10 +83,28 @@ def open_desktop(url: str) -> bool:
         return False
 
 
+def resolve_port(host: str, port: int) -> int:
+    """Return ``port`` if free on ``host``, otherwise an OS-assigned free port."""
+    bind_host = "127.0.0.1" if host == "" else host
+    if port != 0:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+                probe.bind((bind_host, port))
+            return port
+        except OSError:
+            pass
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind((bind_host, 0))
+        return int(probe.getsockname()[1])
+
+
 def launch(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
-    url = ui_url(args.host, args.port)
-    start_server(args.host, args.port)
+    port = resolve_port(args.host, args.port)
+    if args.port != 0 and port != args.port:
+        print(f"Port {args.port} is already in use; using port {port} instead.")
+    url = ui_url(args.host, port)
+    start_server(args.host, port)
     if not wait_for_health(url):
         print(f"Stetho server did not become ready at {url}")
         return 1
