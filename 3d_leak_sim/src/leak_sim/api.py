@@ -1,4 +1,4 @@
-"""FastAPI control plane and 25 Hz WebSocket telemetry."""
+"""FastAPI control plane, static two-tab shell, and 25 Hz WebSocket telemetry."""
 
 from __future__ import annotations
 
@@ -7,10 +7,12 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from leak_sim import __version__
+from leak_sim.assets import detect_asset_mode, web_root
 from leak_sim.config import SimConfig
 from leak_sim.constants import STREAM_HZ
 from leak_sim.scene import scene_manifest
@@ -77,12 +79,20 @@ class EngineHost:
         elif cmd == "reset":
             sim.reset()
             self._log_cursor = 0
+        elif cmd == "step":
+            sim.step_once()
         elif cmd == "inject_leak":
             sim.inject_leak(int(args["can_id"]), float(args.get("spl_db", sim.cfg.leak_spl_db)))
+        elif cmd == "spawn_can":
+            leak = bool(args.get("leak", False))
+            spl = args.get("spl_db")
+            sim.spawn_can(leak=leak, spl_db=None if spl is None else float(spl))
         elif cmd == "set_speed":
             sim.set_speed(float(args["v_belt_m_s"]))
         elif cmd == "set_threshold":
             sim.set_threshold(float(args["threshold_db"]))
+        elif cmd == "set_auto_spawn":
+            sim.apply_config({"continuous_spawn": bool(args.get("enabled", True))})
         else:
             raise ValueError(f"unknown cmd {cmd}")
         return {"ok": True, "cmd": cmd, "t_sim_s": sim.t_sim_s}
@@ -99,21 +109,24 @@ def create_app(cfg: SimConfig | None = None, host: EngineHost | None = None) -> 
 
     app = FastAPI(title="Stetho leak sim", version=__version__, lifespan=lifespan)
     app.state.engine = engine
-
-    @app.get("/")
-    def root() -> PlainTextResponse:
-        return PlainTextResponse(
-            "Stetho Phase 1 engine. UI tabs are scheduled for later phases. "
-            "Use /api/health, /api/snapshot, and /ws/state."
-        )
+    frontend = web_root()
 
     @app.get("/api/health")
     def health() -> dict:
-        return {"ok": True, "mode": "sim", "version": __version__, "stream_hz": STREAM_HZ}
+        return {
+            "ok": True,
+            "mode": "sim",
+            "version": __version__,
+            "stream_hz": STREAM_HZ,
+            "assets": detect_asset_mode(),
+            "frontend": frontend.is_dir(),
+        }
 
     @app.get("/api/scene")
     def scene() -> dict:
-        return scene_manifest(engine.sim.cfg)
+        payload = scene_manifest(engine.sim.cfg)
+        payload["assets"] = {"mode": detect_asset_mode()}
+        return payload
 
     @app.get("/api/config")
     def get_config() -> dict:
@@ -163,6 +176,23 @@ def create_app(cfg: SimConfig | None = None, host: EngineHost | None = None) -> 
             pass
         finally:
             engine.clients.discard(ws)
+
+    index = frontend / "index.html"
+    if index.is_file():
+
+        @app.get("/")
+        def root() -> FileResponse:
+            return FileResponse(index)
+
+        app.mount("/", StaticFiles(directory=str(frontend), html=True), name="frontend")
+    else:
+
+        @app.get("/")
+        def root_fallback() -> PlainTextResponse:
+            return PlainTextResponse(
+                "Stetho engine is running, but the web shell is missing. "
+                "Use /api/health, /api/snapshot, and /ws/state."
+            )
 
     return app
 

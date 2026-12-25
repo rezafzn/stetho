@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leak-sim"
-version = "0.1.0"
-description = "Stetho Phase 1 core Python MBD engine: physics, acoustics, control, and API"
+version = "0.2.0"
+description = "Stetho 3D can-leak MBD engine, two-tab shell, and Tab 1 viewport"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -14,6 +14,7 @@ dependencies = [
     "uvicorn>=0.27",
     "websockets>=12",
     "pydantic>=2",
+    "pywebview>=5.0",
 ]
 
 [project.optional-dependencies]

@@ -102,7 +102,32 @@ def can_pose_world_m(y_m: float, x_m: float = 0.0, z_m: float = CAN_AXIS_Z_M) ->
 
 def default_leak_world_m(y_can_m: float) -> np.ndarray:
     """Pinhole on the +X face of the can, mid-body, facing the array."""
-    return np.array([CAN_RADIUS_M, y_can_m, CAN_AXIS_Z_M], dtype=np.float64)
+    return leak_world_m(0.0, y_can_m, CAN_AXIS_Z_M, 0.0, CAN_AXIS_Z_M)
+
+
+def leak_world_m(
+    x_can_m: float,
+    y_can_m: float,
+    z_pinhole_m: float,
+    angle_deg: float,
+    z_fallback_m: float = CAN_AXIS_Z_M,
+) -> np.ndarray:
+    """World pinhole pose. Angle 0° faces +X (array); +angle rotates toward +Y."""
+    ang = math.radians(float(angle_deg))
+    z = float(z_pinhole_m if z_pinhole_m is not None else z_fallback_m)
+    return np.array(
+        [
+            float(x_can_m) + CAN_RADIUS_M * math.cos(ang),
+            float(y_can_m) + CAN_RADIUS_M * math.sin(ang),
+            z,
+        ],
+        dtype=np.float64,
+    )
+
+
+def leak_normal_world(angle_deg: float) -> np.ndarray:
+    ang = math.radians(float(angle_deg))
+    return np.array([math.cos(ang), math.sin(ang), 0.0], dtype=np.float64)
 
 
 def freecad_z_up_to_threejs_y_up(p_z_up: Iterable[float]) -> np.ndarray:

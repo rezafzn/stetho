@@ -1,0 +1,115 @@
+"""Desktop (pywebview) and browser launch helpers for the two-tab shell."""
+
+from __future__ import annotations
+
+import argparse
+import socket
+import threading
+import time
+import urllib.error
+import urllib.request
+import webbrowser
+from typing import Sequence
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8765
+WINDOW_TITLE = "Stetho — 3D Can Leak Detection"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Stetho 3D can-leak simulator")
+    parser.add_argument("--host", default=DEFAULT_HOST)
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument(
+        "--browser",
+        action="store_true",
+        help="Open the two-tab shell in the system browser instead of pywebview",
+    )
+    parser.add_argument(
+        "--no-open",
+        action="store_true",
+        help="Serve FastAPI only; do not open a window or browser",
+    )
+    return parser
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    return build_parser().parse_args(argv)
+
+
+def ui_url(host: str, port: int) -> str:
+    display_host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    return f"http://{display_host}:{port}/"
+
+
+def wait_for_health(url: str, timeout_s: float = 12.0) -> bool:
+    deadline = time.time() + timeout_s
+    health = url.rstrip("/") + "/api/health"
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(health, timeout=0.4) as resp:
+                if resp.status == 200:
+                    return True
+        except (urllib.error.URLError, TimeoutError, ConnectionError, socket.timeout):
+            time.sleep(0.1)
+    return False
+
+
+def start_server(host: str, port: int) -> threading.Thread:
+    import uvicorn
+
+    def _run() -> None:
+        uvicorn.run("leak_sim.api:app", host=host, port=port, reload=False, log_level="info")
+
+    thread = threading.Thread(target=_run, name="stetho-uvicorn", daemon=True)
+    thread.start()
+    return thread
+
+
+def open_browser(url: str) -> None:
+    webbrowser.open(url, new=1, autoraise=True)
+
+
+def open_desktop(url: str) -> bool:
+    try:
+        import webview
+    except Exception:
+        return False
+    try:
+        webview.create_window(WINDOW_TITLE, url, width=1440, height=900, min_size=(1100, 720))
+        webview.start()
+        return True
+    except Exception:
+        return False
+
+
+def launch(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
+    url = ui_url(args.host, args.port)
+    start_server(args.host, args.port)
+    if not wait_for_health(url):
+        print(f"Stetho server did not become ready at {url}")
+        return 1
+    print(f"Stetho shell: {url}")
+    if args.no_open:
+        try:
+            while True:
+                time.sleep(0.5)
+        except KeyboardInterrupt:
+            return 0
+    if args.browser:
+        open_browser(url)
+        try:
+            while True:
+                time.sleep(0.5)
+        except KeyboardInterrupt:
+            return 0
+    if open_desktop(url):
+        return 0
+    print("pywebview unavailable; falling back to the system browser")
+    open_browser(url)
+    try:
+        while True:
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        return 0

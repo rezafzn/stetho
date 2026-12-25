@@ -1,7 +1,7 @@
-"""Stetho 3D can-leak detection — Phase 1 core MBD engine."""
+"""Stetho 3D can-leak detection — MBD engine and two-tab shell."""
 
 from leak_sim.config import SimConfig
 from leak_sim.simulation import Simulation
 
 __all__ = ["SimConfig", "Simulation"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
